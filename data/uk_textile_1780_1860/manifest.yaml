@@ -1,0 +1,59 @@
+dataset: uk_textile_1780_1860
+description: >
+  Historical quantitative series for the British cotton weaving transition (1780-1860),
+  compiled exclusively from published economic history sources. Non-observed years are
+  explicitly left blank (missing) and are never interpolated or fabricated.
+period:
+  start_year: 1780
+  end_year: 1860
+  note: "Extends to 1860 to cover the main decline of handloom cotton weavers prior to the 1861-1865 Cotton Famine."
+
+sources:
+  baines_1835:
+    citation: "Baines, Edward (1835). History of the Cotton Manufacture in Great Britain. London: H. Fisher, R. Fisher, and P. Jackson."
+    used_for: "Power loom counts (1813, 1820, 1829, 1833) and handloom vs. power-loom weekly piece/yard productivity (1823, 1833)."
+  wood_1910:
+    citation: "Wood, George Henry (1910). The History of Wages in the Cotton Trade During the Past Hundred Years. London: Sherratt & Hughes."
+    used_for: "Handloom cotton weaver employment estimates (1820-1860), Bolton/Lancashire nominal weekly wages, and factory operative average wages."
+  bythell_1969:
+    citation: "Bythell, Duncan (1969). The Handloom Weavers: A Study in the English Cotton Industry during the Industrial Revolution. Cambridge University Press."
+    used_for: "Handloom weaver counts, piece-rate wage decline, and decline timeline."
+  mitchell_1988:
+    citation: "Mitchell, B. R. (1988). British Historical Statistics (and Mitchell & Deane 1962 Abstract). Cambridge University Press."
+    used_for: "Parliamentary Factory Inspector returns for UK cotton power looms (1835, 1850, 1861) and UK cotton factory operatives (1835, 1856, 1861)."
+  allen_2009:
+    citation: "Allen, Robert C. (2009). 'Engels' Pause: Technical Change, Capital Accumulation, and Inequality in the British Industrial Revolution.' Explorations in Economic History, 46(4): 418-435."
+    used_for: "Engels' Pause stylized facts (1780-1840 output/worker +46% vs real earnings +12%; labor share 50% -> 45%)."
+  allen_2018:
+    citation: "Allen, Robert C. (2018). 'The Hand-Loom Weaver and the Power Loom: A Schumpeterian Perspective.' European Review of Economic History, 22(4): 381-402."
+    used_for: "Handloom weaver count in 1780 (~37,000), 1820 (~240,000), 1850 (~43,000), handloom productivity (~3,062.5 yds/yr), power-loom adoption dynamics."
+  horrell_1996:
+    citation: "Horrell, Sara (1996). 'Home Demand and British Industrialization.' Journal of Economic History, 56(3): 561-604."
+    used_for: "19th-century working-class household budget shares (food 50-75%, clothing & textiles 5-15%)."
+  feinstein_1998:
+    citation: "Feinstein, Charles H. (1998). 'Pessimism Perpetuated: Real Wages and the Standard of Living in Britain during and after the Industrial Revolution.' Journal of Economic History, 58(3): 625-658."
+    used_for: "Working-class expenditure weights (clothing & textiles ~8-12%) and real earnings trajectory."
+  boe_millennium:
+    citation: "Thomas, R. & Dimsdale, N. (2017). A Millennium of Macroeconomic Data for the UK. Bank of England (Consols yields via FRED)."
+    used_for: "British Consols long-term interest rates 1780-1860 (4.9% in 1780 -> 3.35% in 1840-1860)."
+  harley_1998:
+    citation: "Harley, C. Knick (1998). 'Cotton Textile Prices and the Industrial Revolution.' Economic History Review, 51(1): 49-83."
+    used_for: "Qualitative & directional verification of secular collapse in real cotton cloth prices after power-loom mechanization."
+
+files:
+  - path: weaving_adoption.csv
+    units:
+      power_looms_gb: "count (looms)"
+      handloom_weavers_gb: "count (workers)"
+      loom_share_power: "ratio [0,1] = power_looms / (power_looms + handloom_weavers), derived only when both raw counts exist"
+      output_share_power: "ratio [0,1], published economic history estimates (Wood/Bythell/Allen)"
+      factory_operatives_uk: "count (workers, Parliamentary Factory Returns)"
+  - path: wages_and_productivity.csv
+    units:
+      handloom_wage_s_wk: "shillings per week (midpoint of published range when range given)"
+      handloom_wage_low: "shillings per week (lower bound)"
+      handloom_wage_high: "shillings per week (upper bound)"
+      factory_wage_s_wk: "shillings per week (blended factory operative midpoint)"
+      wage_ratio_hl_to_fac: "ratio (handloom / factory nominal weekly wage)"
+      weaving_prod_ratio: "multiple (power-loom operative output / handloom weaver output, handloom = 1.0)"
+      consols_yield_pct: "percent per annum (UK Consols yield)"

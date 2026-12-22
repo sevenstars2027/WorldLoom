@@ -58,10 +58,14 @@ def consume(w) -> None:
     c_inc = float(hc["c_inc"])
     c_w = float(hc["c_wealth"])
     if bc.get("enabled", True):
-        c_inc_w = c_inc * np.maximum(0.0, 1.0 - float(bc["chi_consume"]) * W.anxiety)
+        scale_anx = np.maximum(0.0, 1.0 - float(bc["chi_consume"]) * W.anxiety)
+        c_inc_w = c_inc * scale_anx
+        # Employed workers protect their precautionary cash buffer when anxious; unemployed draw down cash to live
+        c_w_w = np.where(W.status == 1, c_w * scale_anx, c_w)
     else:
         c_inc_w = np.full(W.n, c_inc)
-    bud_w = np.clip(np.floor(c_inc_w * W.income + c_w * W.cash).astype(np.int64), 0, W.cash)
+        c_w_w = np.full(W.n, c_w)
+    bud_w = np.clip(np.floor(c_inc_w * W.income + c_w_w * W.cash).astype(np.int64), 0, W.cash)
     bud_o = np.clip(np.floor(c_inc * O.income + c_w * O.cash).astype(np.int64), 0, O.cash)
     bud = np.concatenate([bud_w, bud_o])
     inc = np.concatenate([W.income, O.income])

@@ -21,16 +21,19 @@ if str(ROOT) not in sys.path:
 
 from core import World, config_hash, deep_merge, load_config, run, save_duckdb, step
 from core.perception import regional_tech_share
+from eval.baselines import no_change_baseline, simple_s_curve_extrapolation
+from eval.metrics_eval import evaluate_uk_textile, load_uk_textile_data
 from ui.echarts import render_chart
 
 CONFIGS_DIR = ROOT / "configs"
 RUNS_DIR = ROOT / "runs"
 CORE_DIR = ROOT / "core"
+CRITERIA_PATH = ROOT / "eval" / "criteria.yaml"
 
 PALETTE = ["#2563EB", "#EA580C", "#059669", "#DC2626", "#7C3AED", "#0891B2", "#CA8A04", "#475569"]
 
 st.set_page_config(
-    page_title="WorldLoom · M1 验收观测台",
+    page_title="WorldLoom · 宏观沙盘观测台",
     page_icon="🧵",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -42,6 +45,10 @@ st.markdown("""
   .banner-uncal {
     background: #FFFBEB; border: 1px solid #F59E0B; border-left: 5px solid #D97706;
     border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; color: #78350F; font-size: 0.92rem;
+  }
+  .banner-cal {
+    background: #EFF6FF; border: 1px solid #3B82F6; border-left: 5px solid #2563EB;
+    border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; color: #1E3A8A; font-size: 0.92rem;
   }
   .kpi-ok { color: #059669; font-weight: 700; }
   .kpi-bad { color: #DC2626; font-weight: 700; }
@@ -206,11 +213,12 @@ def _scan_core_no_special_cases() -> tuple[bool, pd.DataFrame, list[str]]:
 
 def _init_session() -> None:
     if "branches" not in st.session_state:
-        default_db = RUNS_DIR / "m1_placeholder_seed42.duckdb"
-        loaded = _load_duckdb_run(default_db)
+        loaded = _load_duckdb_run(RUNS_DIR / "uk_textile_1780_1860_seed42.duckdb")
+        if loaded is None:
+            loaded = _load_duckdb_run(RUNS_DIR / "m1_placeholder_seed42.duckdb")
         if loaded is None:
             cfg = load_config(CONFIGS_DIR / "m1_abstract.yaml")
-            loaded = _execute_run(cfg, seed=42, months=int(cfg["run"]["months"]), name="基线 (m1_abstract)")
+            loaded = _execute_run(cfg, seed=42, months=int(cfg["run"]["months"]), name="基线")
         st.session_state["branches"] = [loaded]
     if "pytest_result" not in st.session_state:
         st.session_state["pytest_result"] = None
@@ -223,16 +231,18 @@ _init_session()
 # ================================================================ SIDEBAR
 st.sidebar.title("🎛 控制栏")
 cfg_files = sorted(CONFIGS_DIR.glob("*.yaml"))
-cfg_choice = st.sidebar.selectbox("场景配置", cfg_files, format_func=lambda p: p.name)
+default_cfg_idx = next((i for i, p in enumerate(cfg_files) if "uk_textile" in p.name), 0)
+cfg_choice = st.sidebar.selectbox("场景配置", cfg_files, index=default_cfg_idx, format_func=lambda p: p.name)
 base_cfg = load_config(cfg_choice)
 
 scale_mode = st.sidebar.radio(
     "规模预设",
-    ["全规模 (8,000 工人 + 600 厂主，约 11s)", "快速交互 (2,000 工人 + 160 厂主，约 2.5s)"],
+    ["全规模 (8,000 工人 + 600 厂主，约 11-16s)", "快速交互 (2,000 工人 + 200 厂主，约 3s)"],
     index=0,
 )
 seed = int(st.sidebar.number_input("随机种子 (seed)", min_value=0, max_value=999999, value=42, step=1))
-months = int(st.sidebar.slider("模拟月数", min_value=120, max_value=720, value=600, step=60))
+default_months = int(base_cfg["run"]["months"])
+months = int(st.sidebar.slider("模拟月数", min_value=120, max_value=1200, value=default_months, step=60))
 
 k1_base = next(t for t in base_cfg["technologies"] if t["sector"] == "A" and t["key"] == "k1")
 
@@ -264,8 +274,11 @@ with st.sidebar.expander("🏛 政策杠杆 (默认全关)", expanded=False):
 # Build live override config
 live_cfg = deep_merge(base_cfg, {})
 if scale_mode.startswith("快速"):
-    live_cfg["scale"] = {"workers": 2000, "owners": 160, "regions": 4}
-    live_cfg["initial"]["firms"] = {"A.k0": 80, "B.k0": 40}
+    live_cfg["scale"] = {"workers": 2000, "owners": 200, "regions": 4}
+    live_cfg["initial"]["firms"] = {"A.k0": 60, "B.k0": 100}
+    for t in live_cfg["technologies"]:
+        if t["sector"] == "A" and t["key"] == "k1":
+            t["learn_c0"] = float(t["learn_c0"]) * 0.25
 for t in live_cfg["technologies"]:
     if t["sector"] == "A" and t["key"] == "k1":
         t["theta"] = float(theta)
@@ -319,12 +332,21 @@ branches = st.session_state["branches"]
 primary = branches[0]
 df0 = primary["df"]
 
-st.title("🧵 WorldLoom · M1 验收观测台")
-st.markdown(
-    '<div class="banner-uncal">⚠️ <b>未校准占位参数提示</b>：当前展示的曲线与数值基于 '
-    '<code>configs/m1_abstract.yaml</code> 的占位默认值，<b>不代表任何历史数据</b>，仅用于 M1 机制、守恒、确定性与能动性验收。</div>',
-    unsafe_allow_html=True,
-)
+st.title("🧵 WorldLoom · 宏观沙盘观测台")
+primary_meta = primary["cfg"].get("meta", {})
+has_hist = bool(primary_meta.get("data_dir")) and (ROOT / str(primary_meta.get("data_dir"))).exists()
+if has_hist:
+    st.markdown(
+        f'<div class="banner-cal">📊 <b>历史验证场景</b>：<code>{primary_meta.get("name")}</code> — '
+        f'{primary_meta.get("era", "")}。所有历史数据点均附已发表文献来源、年份与单位，缺失年份显式标空。</div>',
+        unsafe_allow_html=True,
+    )
+else:
+    st.markdown(
+        '<div class="banner-uncal">⚠️ <b>未校准占位参数提示</b>：当前展示的曲线与数值基于 '
+        '<code>configs/m1_abstract.yaml</code> 的占位默认值，<b>不代表任何历史数据</b>，仅用于 M1 机制、守恒、确定性与能动性验收。</div>',
+        unsafe_allow_html=True,
+    )
 
 # Top KPI row
 max_res = max(
@@ -349,6 +371,7 @@ k5.metric("配置哈希 / 种子", primary["cfg_hash"][:8],
 
 tabs = st.tabs([
     "📈 分支对比与核心曲线",
+    "✅ 验证页 (历史叠加与基线)",
     "🧍 个体与地区观察 (时间轴)",
     "⚖️ 守恒账本与确定性校验",
     "🧪 自动化测试与无特判扫描",
@@ -539,8 +562,184 @@ with tabs[0]:
             exp4 = dfc[["month", "mean_anxiety", "mean_threat", "income_gini", "saving_rate_hi_anx", "saving_rate_lo_anx"]]
             render_chart(opt4, exp4, f"{cur['name']} · cfg={cur['cfg_hash']}, seed={cur['seed']}", "m1_emotion_gini.csv", key="c4")
 
-# ---------------------------------------------------------------- TAB 2: Individual & Region Snapshot
+# ---------------------------------------------------------------- TAB 2: Historical Validation Page
 with tabs[1]:
+    if not has_hist:
+        st.info("当前基线为 M1 抽象占位场景（无历史真值数据）。点击下方按钮可立即加载 M2 英国棉纺织业 (1780–1860) 校准运行结果。")
+        uk_db = RUNS_DIR / "uk_textile_1780_1860_seed42.duckdb"
+        if uk_db.exists() and st.button("📂 加载 M2 英国棉纺织业 (1780–1860) 校准记录", type="primary"):
+            loaded = _load_duckdb_run(uk_db)
+            if loaded:
+                st.session_state["branches"][0] = loaded
+                st.rerun()
+    else:
+        data_dir = ROOT / str(primary_meta["data_dir"])
+        ev = evaluate_uk_textile(df0, primary["cfg"], data_dir, CRITERIA_PATH)
+        adopt_df, wages_df, manifest = load_uk_textile_data(data_dir)
+        start_y = float(primary_meta.get("start_year", 1780))
+        sim_y = start_y + (df0["month"].to_numpy(float) - 1.0) / 12.0
+        yr_labels = [f"{y:.1f}" for y in sim_y]
+
+        st.subheader(f"历史验证与基线对比 · {primary_meta.get('era', primary_meta.get('name'))}")
+        checks = ev["checks"]
+        n_pass = sum(1 for k, v in checks.items() if k != "all_passed" and v)
+        n_tot = len(checks) - 1
+        if checks["all_passed"]:
+            st.success(f"✅ 全部 {n_pass} / {n_tot} 项宏观、微观与守恒指标通过及格线！(cfg={primary['cfg_hash']}, seed={primary['seed']})")
+        else:
+            failed = [k for k, v in checks.items() if k != "all_passed" and not v]
+            st.warning(f"⚠️ 当前通过 {n_pass} / {n_tot} 项；未通过项：{', '.join(failed)}")
+
+        # Scorecard table
+        po, pc, oj, wg, pr, mi = ev["pen_out"], ev["pen_cap"], ev["old_job"], ev["wages"], ev["productivity"], ev["micro"]
+        score_rows = [
+            {"检验项": "产量渗透率拐点误差 (≤10年)", "历史值": f"{po['t50_obs']:.1f}", "模拟值": f"{po['t50_sim']:.1f} (误差 {po['t50_err']:.1f}年)",
+             "无变化基线": "—", "简单S曲线外推": f"{po['t50_s_curve']:.1f}", "及格": "✅" if checks["inflection_out_within_10y"] else "❌"},
+            {"检验项": "产量渗透率 MAE (低于双基线)", "历史值": "—", "模拟值": f"{po['mae_sim']:.3f}",
+             "无变化基线": f"{po['mae_no_change']:.3f}", "简单S曲线外推": f"{po['mae_s_curve']:.3f}",
+             "及格": "✅" if (checks["pen_out_beats_no_change"] and checks["pen_out_beats_s_curve"]) else "❌"},
+            {"检验项": "织机/机台占比拐点误差 (≤10年)", "历史值": f"{pc['t50_obs']:.1f}", "模拟值": f"{pc['t50_sim']:.1f} (误差 {pc['t50_err']:.1f}年)",
+             "无变化基线": "—", "简单S曲线外推": f"{pc['t50_s_curve']:.1f}", "及格": "✅" if checks["inflection_cap_within_10y"] else "❌"},
+            {"检验项": "织机/机台占比 MAE (低于双基线)", "历史值": "—", "模拟值": f"{pc['mae_sim']:.3f}",
+             "无变化基线": f"{pc['mae_no_change']:.3f}", "简单S曲线外推": f"{pc['mae_s_curve']:.3f}",
+             "及格": "✅" if (checks["pen_cap_beats_no_change"] and checks["pen_cap_beats_s_curve"]) else "❌"},
+            {"检验项": "手工织工自然衰落 MAE (1820=100%)", "历史值": f"减半于 {oj['t50_drop_obs']:.1f}", "模拟值": f"{oj['mae_sim']:.3f} (减半于 {oj['t50_drop_sim']:.1f})",
+             "无变化基线": f"{oj['mae_no_change']:.3f}", "简单S曲线外推": "—", "及格": "✅" if (checks["old_job_beats_no_change"] and checks["direction_old_job_decline"]) else "❌"},
+            {"检验项": "相对工资分化 (旧职业/参照职业)", "历史值": "1.06 → 0.29", "模拟值": f"{wg['sim_pre_ratio']:.2f} → 最低 {wg['sim_min_ratio']:.2f}",
+             "无变化基线": f"MAE {wg['mae_no_change']:.3f}", "简单S曲线外推": "—", "及格": "✅" if checks["direction_wage_divergence"] else "❌"},
+            {"检验项": "部门 A 劳动生产率跃升", "历史值": "3.5×(1823) → 4.75×(1833)", "模拟值": f"期末 {pr['end_mult']:.1f}× (2×于 {pr['t_prod_2x']:.1f})",
+             "无变化基线": "1.0×", "简单S曲线外推": "—", "及格": "✅" if checks["direction_productivity_jump"] else "❌"},
+            {"检验项": "过渡期收入分化 (恩格斯停顿方向)", "历史值": "基尼/利润份额阶段上升", "模拟值": f"{wg['gini_pre']:.3f} → 峰 {wg['gini_peak']:.3f} (+{wg['gini_rise']:.3f})",
+             "无变化基线": "0.000", "简单S曲线外推": "—", "及格": "✅" if checks["direction_inequality_rise"] else "❌"},
+            {"检验项": "微观预防性储蓄 (高焦虑>低焦虑)", "历史值": "+0.30 pp/pp (Mody 2012)", "模拟值": f"中位差 {mi['anx_saving_gap_pp']:+.2f}pp ({100*mi['hi_beats_lo_frac']:.0f}%月成立)",
+             "无变化基线": "0.00 pp", "简单S曲线外推": "—", "及格": "✅" if checks["micro_precautionary_saving"] else "❌"},
+            {"检验项": "账本精确守恒 (960 月全程)", "历史值": "0", "模拟值": f"{ev['max_conservation_residual']}",
+             "无变化基线": "—", "简单S曲线外推": "—", "及格": "✅" if checks["exact_conservation"] else "❌"},
+        ]
+        st.dataframe(pd.DataFrame(score_rows), use_container_width=True, hide_index=True)
+
+        # Helper to pair (year, value) for ECharts value x-axis
+        def _xy(xs, ys, scale=1.0):
+            return [[round(float(x), 2), round(float(y) * scale, 2)] for x, y in zip(xs, ys) if pd.notna(y)]
+
+        vc1, vc2 = st.columns(2)
+        with vc1:
+            oy, ov = np.array(po["years"]), np.array(po["obs"])
+            sc_curve = simple_s_curve_extrapolation(sim_y, oy, ov, fit_max_pen=0.15)["pred"]
+            nc_curve = no_change_baseline(sim_y, oy, ov)
+            opt_v1 = {
+                "title": {"text": "产量渗透率：模拟 vs 历史 vs 基线", "left": 10, "top": 8, "textStyle": {"fontSize": 14}},
+                "tooltip": {"trigger": "axis"},
+                "legend": {"top": 34, "left": 10, "type": "scroll", "itemWidth": 14, "textStyle": {"fontSize": 11}},
+                "grid": {"left": 48, "right": 20, "top": 88, "bottom": 44},
+                "xAxis": {"type": "value", "min": 1780, "max": 1862, "name": "年份", "nameLocation": "middle", "nameGap": 25},
+                "yAxis": {"type": "value", "name": "渗透(%)", "nameGap": 12, "min": 0, "max": 105},
+                "series": [
+                    {"name": "模拟 (产量份额)", "type": "line", "showSymbol": False, "itemStyle": {"color": "#2563EB"},
+                     "lineStyle": {"width": 2.3}, "data": _xy(sim_y[::3], df0["pen_out_A_k1"].iloc[::3], 100)},
+                    {"name": "历史数据", "type": "scatter", "symbolSize": 9, "itemStyle": {"color": "#DC2626"},
+                     "data": _xy(oy, ov, 100)},
+                    {"name": "简单S曲线外推", "type": "line", "showSymbol": False, "lineStyle": {"type": "dashed", "width": 1.6},
+                     "itemStyle": {"color": "#D97706"}, "data": _xy(sim_y[::6], sc_curve[::6], 100)},
+                    {"name": "无变化基线", "type": "line", "showSymbol": False, "lineStyle": {"type": "dotted", "width": 1.4},
+                     "itemStyle": {"color": "#64748B"}, "data": _xy(sim_y[::12], nc_curve[::12], 100)},
+                ],
+            }
+            exp_v1 = pd.DataFrame({"year": oy, "obs_output_share": ov, "sim_output_share": po["sim"], "s_curve": po["s_curve"], "no_change": po["no_change"]})
+            render_chart(opt_v1, exp_v1, f"cfg={primary['cfg_hash']}, seed={primary['seed']} | MAE 模拟={po['mae_sim']:.3f} vs S曲线={po['mae_s_curve']:.3f}", "m2_val_output_pen.csv", key="v1")
+
+        with vc2:
+            cy, cv = np.array(pc["years"]), np.array(pc["obs"])
+            sc_c = simple_s_curve_extrapolation(sim_y, cy, cv, fit_max_pen=0.15)["pred"]
+            nc_c = no_change_baseline(sim_y, cy, cv)
+            emp_sh = np.where(df0["emp_A_k0"] + df0["emp_A_k1"] > 0, df0["emp_A_k1"] / np.maximum(df0["emp_A_k0"] + df0["emp_A_k1"], 1), np.nan)
+            opt_v2 = {
+                "title": {"text": "织机/机台占比：模拟 vs 历史 vs 基线", "left": 10, "top": 8, "textStyle": {"fontSize": 14}},
+                "tooltip": {"trigger": "axis"},
+                "legend": {"top": 34, "left": 10, "type": "scroll", "itemWidth": 14, "textStyle": {"fontSize": 11}},
+                "grid": {"left": 48, "right": 20, "top": 88, "bottom": 44},
+                "xAxis": {"type": "value", "min": 1780, "max": 1862, "name": "年份", "nameLocation": "middle", "nameGap": 25},
+                "yAxis": {"type": "value", "name": "占比(%)", "nameGap": 12, "min": 0, "max": 105},
+                "series": [
+                    {"name": "模拟 (机台/工人份额)", "type": "line", "showSymbol": False, "itemStyle": {"color": "#059669"},
+                     "lineStyle": {"width": 2.3}, "data": _xy(sim_y[::3], emp_sh[::3], 100)},
+                    {"name": "历史数据", "type": "scatter", "symbolSize": 9, "itemStyle": {"color": "#DC2626"},
+                     "data": _xy(cy, cv, 100)},
+                    {"name": "简单S曲线外推", "type": "line", "showSymbol": False, "lineStyle": {"type": "dashed", "width": 1.6},
+                     "itemStyle": {"color": "#D97706"}, "data": _xy(sim_y[::6], sc_c[::6], 100)},
+                    {"name": "无变化基线", "type": "line", "showSymbol": False, "lineStyle": {"type": "dotted", "width": 1.4},
+                     "itemStyle": {"color": "#64748B"}, "data": _xy(sim_y[::12], nc_c[::12], 100)},
+                ],
+            }
+            exp_v2 = pd.DataFrame({"year": cy, "obs_loom_share": cv, "sim_emp_share": pc["sim"], "s_curve": pc["s_curve"], "no_change": pc["no_change"]})
+            render_chart(opt_v2, exp_v2, f"cfg={primary['cfg_hash']}, seed={primary['seed']} | MAE 模拟={pc['mae_sim']:.3f} vs S曲线={pc['mae_s_curve']:.3f}", "m2_val_loom_share.csv", key="v2")
+
+        vc3, vc4 = st.columns(2)
+        with vc3:
+            e0 = df0["emp_A_k0"].to_numpy(float)
+            bm = (sim_y >= 1800) & (sim_y <= 1820)
+            e0_norm = e0 / max(float(e0[bm].mean()), 1.0)
+            opt_v3 = {
+                "title": {"text": "手工织工自然衰落 (无特判规则)", "left": 10, "top": 8, "textStyle": {"fontSize": 14}},
+                "tooltip": {"trigger": "axis"},
+                "legend": {"top": 34, "left": 10, "type": "scroll", "itemWidth": 14, "textStyle": {"fontSize": 11}},
+                "grid": {"left": 48, "right": 20, "top": 88, "bottom": 44},
+                "xAxis": {"type": "value", "min": 1780, "max": 1862, "name": "年份", "nameLocation": "middle", "nameGap": 25},
+                "yAxis": {"type": "value", "name": "指数(%)", "nameGap": 12, "min": 0, "max": 120},
+                "series": [
+                    {"name": "模拟 A.k0 就业指数", "type": "line", "showSymbol": False, "itemStyle": {"color": "#7C3AED"},
+                     "lineStyle": {"width": 2.3}, "data": _xy(sim_y[::3], e0_norm[::3], 100)},
+                    {"name": "历史手工织工 (1820=100%)", "type": "scatter", "symbolSize": 9, "itemStyle": {"color": "#DC2626"},
+                     "data": _xy(oj["years"], oj["obs_norm"], 100)},
+                    {"name": "无变化基线", "type": "line", "showSymbol": False, "lineStyle": {"type": "dotted", "width": 1.4},
+                     "itemStyle": {"color": "#64748B"}, "data": [[1780, 100], [1860, 100]]},
+                ],
+            }
+            exp_v3 = pd.DataFrame({"year": oj["years"], "obs_handloom_norm": oj["obs_norm"], "sim_ak0_norm": oj["sim_norm"], "no_change": oj["no_change"]})
+            render_chart(opt_v3, exp_v3, f"cfg={primary['cfg_hash']}, seed={primary['seed']} | MAE 模拟={oj['mae_sim']:.3f} vs 无变化={oj['mae_no_change']:.3f}", "m2_val_handloom.csv", key="v3")
+
+        with vc4:
+            w0, w1, wb = df0["wage_A_k0"].to_numpy(float), df0["wage_A_k1"].to_numpy(float), df0["wage_B_k0"].to_numpy(float)
+            e1 = df0["emp_A_k1"].to_numpy(float)
+            ref = np.where(e1 >= 5, w1, wb)
+            wr_s = np.where((e0 >= 5) & (ref > 0), w0 / ref, np.nan)
+            p_ser = df0["productivity_A"].to_numpy(float)
+            p_mult = p_ser / max(float(p_ser[(sim_y >= 1790) & (sim_y <= 1810)].mean()), 1e-9)
+            opt_v4 = {
+                "title": {"text": "相对工资分化与劳动生产率跃升", "left": 10, "top": 8, "textStyle": {"fontSize": 14}},
+                "tooltip": {"trigger": "axis"},
+                "legend": {"top": 34, "left": 10, "type": "scroll", "itemWidth": 14, "textStyle": {"fontSize": 11}},
+                "grid": {"left": 46, "right": 48, "top": 88, "bottom": 44},
+                "xAxis": {"type": "value", "min": 1780, "max": 1862, "name": "年份", "nameLocation": "middle", "nameGap": 25},
+                "yAxis": [
+                    {"type": "value", "name": "工资比", "nameGap": 12, "min": 0, "max": 1.3},
+                    {"type": "value", "name": "生产率×", "nameGap": 12, "min": 0},
+                ],
+                "series": [
+                    {"name": "模拟相对工资", "type": "line", "showSymbol": False, "itemStyle": {"color": "#0891B2"},
+                     "lineStyle": {"width": 2.0}, "data": _xy(sim_y[::3], wr_s[::3])},
+                    {"name": "历史工资比(Wood)", "type": "scatter", "symbolSize": 8, "itemStyle": {"color": "#DC2626"},
+                     "data": _xy(wg["years"], wg["obs_ratio"])},
+                    {"name": "模拟生产率倍数", "type": "line", "yAxisIndex": 1, "showSymbol": False, "lineStyle": {"type": "dashed", "width": 1.8},
+                     "itemStyle": {"color": "#EA580C"}, "data": _xy(sim_y[::3], p_mult[::3])},
+                    {"name": "历史生产率(Baines)", "type": "scatter", "yAxisIndex": 1, "symbol": "triangle", "symbolSize": 10,
+                     "itemStyle": {"color": "#EA580C"}, "data": _xy(pr["years"], pr["obs_mult"])},
+                ],
+            }
+            exp_v4 = pd.DataFrame({"year": wg["years"], "obs_wage_ratio": wg["obs_ratio"], "sim_wage_ratio": wg["sim_ratio"]})
+            render_chart(opt_v4, exp_v4, f"cfg={primary['cfg_hash']}, seed={primary['seed']} | 期末生产率 {pr['end_mult']:.1f}×, A 价格降幅 {pr['price_A_drop_pct']:.1f}%", "m2_val_wage_prod.csv", key="v4")
+
+        with st.expander("📚 历史数据来源清单与原始表（缺失值显式标空，未插值编造）", expanded=False):
+            st.markdown("**参考文献清单 (`manifest.yaml`)**")
+            src_rows = [{"来源ID": k, "文献引用": v["citation"], "用途": v["used_for"]} for k, v in manifest["sources"].items()]
+            st.dataframe(pd.DataFrame(src_rows), use_container_width=True, hide_index=True)
+            st.markdown("**`weaving_adoption.csv`**")
+            st.dataframe(adopt_df, use_container_width=True, hide_index=True)
+            st.markdown("**`wages_and_productivity.csv`**")
+            st.dataframe(wages_df, use_container_width=True, hide_index=True)
+
+# ---------------------------------------------------------------- TAB 3: Individual & Region Snapshot
+with tabs[2]:
     st.subheader("时间轴快照：查看个体感知、情绪与地区分化")
     default_m = int(m50) if m50 else min(420, int(df0["month"].max()))
     snap_m = st.slider(
@@ -579,8 +778,8 @@ with tabs[1]:
         st.markdown("**个体微观档案抽样（30 位工人：只读局部信号，无全局上帝视角）**")
         st.dataframe(snap["workers_sample"], use_container_width=True, hide_index=True)
 
-# ---------------------------------------------------------------- TAB 3: Ledger & Determinism
-with tabs[2]:
+# ---------------------------------------------------------------- TAB 4: Ledger & Determinism
+with tabs[3]:
     st.subheader("账本精确整数守恒检验")
     res_cols = ["res_money", "res_loans", "res_goods_max", "res_capital", "res_labor"]
     res_summary = pd.DataFrame([{
@@ -645,8 +844,8 @@ with tabs[2]:
         else:
             st.error(f"❌ 确定性不一致：仅匹配 {dc['matched']} / {dc['total']} 个月。")
 
-# ---------------------------------------------------------------- TAB 4: Automated Tests & Audit
-with tabs[3]:
+# ---------------------------------------------------------------- TAB 5: Automated Tests & Audit
+with tabs[4]:
     st.subheader("自动化验收测试（pytest）")
     if st.button("🧪 运行全量 pytest 套件 (15 项)", type="primary"):
         with st.spinner("正在运行 pytest -v（含全规模 600 月守恒与确定性测试，约 35s）..."):
@@ -680,8 +879,8 @@ with tabs[3]:
         st.error(f"❌ 发现违规项：{issues}")
     st.dataframe(df_scan, use_container_width=True, hide_index=True)
 
-# ---------------------------------------------------------------- TAB 5: DuckDB & Config
-with tabs[4]:
+# ---------------------------------------------------------------- TAB 6: DuckDB & Config
+with tabs[5]:
     st.subheader("DuckDB 实验记录管理")
     c_s1, c_s2 = st.columns([2, 1])
     with c_s1:

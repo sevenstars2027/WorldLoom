@@ -206,6 +206,11 @@ def adopt_and_invest(w, pol: dict) -> None:
     ids = np.where(short)[0]
     if len(ids):
         gap_milli = target[ids] - cap[ids]
+        max_exp = fc.get("max_expand_rate")
+        if max_exp is not None:
+            rate = float(max_exp)
+            cap_base = np.maximum(cap[ids], target[ids] * rate)
+            gap_milli = np.minimum(gap_milli, cap_base * rate)
         budgets_e = (p_cap * T.kappa[F.tech[ids]] * gap_milli / w.milli).astype(np.int64)
         tx = np.array([investment_tax_rate(pol, T.key[k]) for k in F.tech[ids]])
         units = _finance_and_buy(w, ids, budgets_e, tx, T.kappa[F.tech[ids]] * gap_milli)

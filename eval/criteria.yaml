@@ -1,0 +1,24 @@
+# Pass/fail criteria for M2 calibration check and M3 blind tests.
+# Per project rules, this file must be reviewed and locked (git tag) BEFORE running M3 blind tests,
+# and must NOT be modified after viewing blind-test results.
+version: "0.1-draft"
+status: "draft_for_m2_review_lock_before_m3"
+
+baseline_settings:
+  simple_s_curve_fit_max_pen: 0.15   # Fit logistic S-curve only on early pre-takeoff observations (0 < p <= 0.15; fallback: first 2 positive points)
+  no_change_anchor: "earliest_positive"
+
+macro_criteria:
+  inflection_year_max_abs_error: 10.0       # |t50_sim - t50_obs| <= 10 years (spec starting point)
+  require_beat_no_change_baseline: true     # MAE_sim < MAE_no_change on penetration & old-job decline
+  require_beat_simple_s_curve: true         # MAE_sim < MAE_s_curve on penetration (capacity/loom or output share)
+  require_direction_old_job_decline: true   # Old-tech occupation employment declines substantially after takeoff
+  require_direction_wage_divergence: true   # Old-tech relative wage falls during displacement
+  require_direction_productivity_jump: true # Sector labor productivity rises substantially after takeoff
+  require_direction_inequality_rise: true   # Gini rises during transition wave (Engels' Pause / transition spike)
+  require_exact_conservation: true          # All 5 ledger residuals == 0 across every single simulated month
+
+micro_criteria:
+  precautionary_saving_positive: true       # High-anxiety employed workers save strictly more than low-anxiety employed workers
+  precautionary_unemp_slope_positive: true  # Employed saving rate responds positively to unemployment/anxiety shocks (Mody et al. 2012: ~0.30 pp/pp)
+  reallocation_occurs: true                 # Meaningful occupational switching / retraining occurs without hardcoding

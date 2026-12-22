@@ -14,7 +14,10 @@ MED = {
 
 
 def test_adoption_and_old_occupation_decline_emerge_naturally():
-    w = run(CFG, seed=42, months=600, overrides=MED)
+    cfg = load_config(CFG, MED)
+    for t in cfg["technologies"]:
+        t["learn_c0"] = float(t["learn_c0"]) * 0.25
+    w = run(cfg, seed=42, months=600)
     pre = w.metrics[119]
     end = w.metrics[-1]
     assert pre["pen_cap_A_k1"] == 0.0

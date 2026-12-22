@@ -1,0 +1,183 @@
+# First Industrial Revolution calibration scenario: British Cotton Weaving (1780-1860).
+# Literature-fixed parameters cite their published sources; calibrated diffusion parameters are marked [CALIBRATED].
+meta:
+  name: uk_textile_1780_1860
+  era: "First Industrial Revolution — British Cotton Weaving (1780-1860)"
+  start_year: 1780
+  end_year: 1860
+  data_dir: "data/uk_textile_1780_1860"
+  note: "Calibrated ONLY on 1780-1860 British cotton weaving before M3 freeze."
+
+run:
+  months: 960                  # 80 years (1780-01 to 1860-12)
+  check_ledger: true
+
+scale:
+  workers: 8000
+  owners: 600
+  regions: 4                   # Represents regional textile clusters & rest of Britain
+
+units:
+  cents_per_currency: 100
+  milli_per_unit: 1000
+
+sectors:
+  A: {labor_per_unit: 1.0, pref_weight: 0.12}   # Cotton weaving / textiles (Horrell 1996 / Feinstein 1998: ~8-12% + export)
+  B: {labor_per_unit: 1.0, pref_weight: 0.88}   # Food, housing, fuel, machinery & other goods
+capital_goods_sector: B
+intermediate_sector: B
+
+# Empirical income-tiered household budget shares (Horrell 1996, JEH; Feinstein 1998, JEH):
+# Poorest working-class households devote 65-75% to food and ~8-9% to clothing/textiles;
+# higher-income tiers devote ~11-15%.
+consumption_basket:
+  kind: table
+  brackets:
+    - {max_income_ratio: 0.8,  shares: {A: 0.09, B: 0.91}}
+    - {max_income_ratio: 1.4,  shares: {A: 0.12, B: 0.88}}
+    - {max_income_ratio: null, shares: {A: 0.15, B: 0.85}}
+
+technologies:
+  # Handloom weaving (pre-existing traditional technology)
+  - {sector: A, key: k0, available_from: 0, theta: 0.0, q: 1.0, kappa: 0.4, m: 0.0,
+     g_perf: 0.0, g_cost: 0.0, b_learn: 0.0, learn_c0: 1.0e6, self_iter: 0.0,
+     train_months: 12, org_months: 0, entry_skill: 0.15}
+  # Power loom (Cartwright patent 1785 = month 60; Baines 1835 / Allen 2018 productivity 3.5x -> 5x+)
+  - {sector: A, key: k1, available_from: 60, theta: 0.60, q: 1.10, kappa: 6.8, m: 0.08,
+     g_perf: 0.00095, g_cost: 0.0013, b_learn: 0.08, learn_c0: 4.0e5, self_iter: 0.0,
+     train_months: 3, org_months: 12, entry_skill: 0.30}
+  # Rest of economy (food, housing, machinery, trade)
+  - {sector: B, key: k0, available_from: 0, theta: 0.0, q: 1.0, kappa: 2.0, m: 0.0,
+     g_perf: 0.0002, g_cost: 0.0, b_learn: 0.0, learn_c0: 1.0e6, self_iter: 0.0,
+     train_months: 6, org_months: 0, entry_skill: 0.30}
+
+initial:
+  occupation_shares: {A.k0: 0.12, B.k0: 0.85}
+  firms: {A.k0: 150, B.k0: 300}
+  wage: 100.0
+  skill_beta: [7.0, 3.0]
+  worker_cash_months: 3.0
+  owner_cash_months: 24.0
+  firm_cash_months: 3.0
+  firm_debt_to_capital: 0.30
+  bank_equity_to_loans: 0.14
+  gov_cash_months: 0.0
+  markup: 0.10
+  capacity_slack: 0.15
+
+firm:
+  inv_target: 0.20
+  ewma: 0.25
+  markup_step: 0.01
+  markup_min: 0.0
+  markup_max: 0.45
+  wage_step: 0.01
+  fire_cap: 0.08
+  ramp_eff: 0.55
+  p_review: 0.010              # [CALIBRATED] review frequency (~8 yr cycle)
+  payback_median: 36.0         # [CALIBRATED] median acceptable payback (months)
+  payback_sigma: 1.15          # [CALIBRATED] firm heterogeneity in risk/horizon
+  peer_weight: 0.45            # [CALIBRATED] peer imitation weight (ablated in M3)
+  n_peer: 8
+  cash_buffer_months: 1.0
+  dividend_rate: 0.50
+  bankrupt_months: 9
+  loss_exit_months: 24
+  invest_gap: 0.10
+  max_expand_rate: 0.010       # [CALIBRATED] max monthly physical capacity expansion (~13%/yr)
+  outlook_speed: 0.10
+  rival_weight: 0.50
+  depreciation: 0.005          # ~6%/yr machinery depreciation
+  entry_prob: 0.015
+  entry_profit_ref: 0.01
+  entry_min_months: 6.0
+
+bank:
+  r_loan: 0.0042               # Bank of England Millennium Consols ~3.8% + ~1.2% commercial spread (~5%/yr)
+  ltv: 0.50                    # [CALIBRATED] early industrial credit collateral limit
+  ltv_unconstrained: false
+  car_min: 0.08
+  car_target: 0.12
+  amortization: 0.01
+  dividend_rate: 0.50
+  tighten: 20.0
+
+labor:
+  n_cand: 6
+  n_rounds: 3
+  mobility: 0.12               # Regional labor-market friction (Lancashire/Scotland vs rest)
+  ojs_premium: 0.05
+  h_min: 0.20
+
+households:
+  n_shop: 5
+  shop_rounds: 3
+  local_bonus: 0.8             # Pre-railway regional transport & product differentiation
+  price_sens_median: 1.5       # [CALIBRATED] quality/regional differentiation slows instant winner-take-all
+  price_sens_sigma: 0.35
+  c_inc: 0.90
+  c_wealth: 0.05
+  res_ratio: 0.90
+  res_decay: 0.04
+  p_ojs: 0.02
+  eta_learn: 0.05
+  eta_decay: 0.005
+  h0_after_training: 0.50
+  retrain:
+    enabled: true
+    frictionless: false
+    p_consider: 0.08
+    u_trigger: 0.15
+    anxiety_trigger: 0.60
+    horizon_months: 60
+    risk_weight: 2.0
+
+behavior:
+  enabled: true
+  n_friends: 10
+  p_local_friend: 0.88
+  loss_aversion: 2.25          # Tversky & Kahneman (1992), J. Risk & Uncertainty 5(4): 297-323
+  ref_wage_speed: 0.04
+  psi_risk: 0.20
+  psi_anxiety: 0.20
+  alpha_vis: 1.0
+  alpha_price: 1.0
+  alpha_threat: 0.50
+  a0: 2.0
+  a_risk: 3.0
+  a_loss: 2.0
+  a_buffer: 1.5
+  a_contagion: 1.5
+  buffer_months: 3.0
+  optimism_beta: [2.0, 5.0]
+  attention_beta: [5.0, 2.0]
+  chi_consume: 0.30
+  chi_reswage: 0.20
+  chi_search: 2.0
+  chi_train: 0.50
+  price_ref_speed: 0.02
+
+channels:
+  word_of_mouth: {enabled: true, p_fact: 0.04, w_emotion: 1.0}
+  mass_media:    {enabled: true, reach: 0.15, p_fact: 0.015, w_emotion: 0.25, amplification: 1.0}  # Early print press
+  internet:      {enabled: false}
+
+resistance:
+  enabled: false               # Kept off in baseline; tested in M3 ablation / sensitivity
+  anxiety_threshold: 0.70
+  share_threshold: 0.30
+  p_event: 0.20
+  decay: 0.90
+  cost_per_level: 0.50
+
+policy:
+  base:
+    tax_wage: 0.0
+    tax_profit: 0.0
+    min_wage: 0.0
+    benefit_replacement: 0.0
+    retrain_stipend: 0.0
+    retrain_fee: 0.0
+    ubi: 0.0
+    investment_tax: {}
+  schedule: []

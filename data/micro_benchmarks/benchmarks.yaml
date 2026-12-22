@@ -1,0 +1,42 @@
+# Published behavioral-parameter and micro-validation benchmarks (all cited; no fabricated numbers).
+behavioral_parameters:
+  loss_aversion:
+    value: 2.25
+    source: "Tversky, A. & Kahneman, D. (1992). Advances in Prospect Theory: Cumulative Representation of Uncertainty. Journal of Risk and Uncertainty, 5(4): 297-323."
+    note: "Median empirical loss-aversion coefficient lambda ~ 2.25."
+
+  uk_19c_textile_budget_share:
+    low_income_share: 0.08
+    mid_income_share: 0.11
+    high_income_share: 0.14
+    aggregate_range: [0.08, 0.12]
+    source: "Horrell, S. (1996). Journal of Economic History, 56(3): 561-604; Feinstein, C. H. (1998). Journal of Economic History, 58(3): 625-658."
+    note: "Working-class clothing & textiles expenditure share ~8-12% (5-15% across income tiers; food 50-75%)."
+
+  uk_1780_1860_consols_yield:
+    annual_pct_range: [3.12, 4.90]
+    annual_pct_mean: 3.80
+    source: "Thomas, R. & Dimsdale, N. (2017). A Millennium of Macroeconomic Data for the UK. Bank of England (via FRED)."
+    note: "Long-term risk-free yield; commercial/industrial borrowing rate adds credit spread (~1-2 pp -> ~5% p.a., monthly ~0.0042)."
+
+micro_validation_targets:
+  precautionary_saving_unemployment_slope:
+    value_pp_per_pp: 0.30
+    plausible_band: [0.10, 0.70]
+    source: "Mody, A., Ohnsorge, F., & Sandri, D. (2012). Precautionary Savings in the Great Recession. IMF Economic Review / IMF WP/12/42."
+    note: "+1 percentage point rise in unemployment rate is associated with ~+0.3 percentage point rise in household saving rate; precautionary motive accounts for >=40% of downturn saving increase."
+
+  displaced_worker_reemployment_rate:
+    overall_pct: 65.7
+    prime_age_25_54_pct: 74.5
+    still_unemployed_pct: 16.1
+    source: "U.S. Bureau of Labor Statistics (2024). Displaced Workers Summary (2021-2023 long-tenured displaced workers, January 2024 CPS supplement)."
+    note: "Modern empirical benchmark for post-displacement reemployment and sectoral/occupational mobility."
+
+  engels_pause_macro_stylized_facts:
+    period: [1780, 1840]
+    output_per_worker_pct_change: 46.0
+    real_earnings_pct_change: 12.0
+    labor_share_1801_to_1840s: [0.50, 0.45]
+    source: "Allen, R. C. (2009). Engels' Pause. Explorations in Economic History, 46(4): 418-435; Feinstein (1998)."
+    note: "Inequality/profit share rises during capital-intensive mechanization wave, then stabilizes as wages catch up."
