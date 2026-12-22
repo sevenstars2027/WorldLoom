@@ -1,0 +1,13 @@
+year,workplace_computer_share,household_computer_share,routine_emp_share,internet_users_share,source,notes
+1970,0.010,0.000,,0.000,census_cps;jorgenson_stiroh_2000,"Pre-PC mainframe era; negligible desk-level computing; routine share missing exact CPS anchor"
+1980,,,0.405,0.000,jaimovich_siu_2020,"Routine occupation share ~40.5% of working-age population (CPS); workplace computer CPS began 1984"
+1984,0.246,0.082,,,census_cps,"First Census CPS Computer Supplement (Oct 1984): 24.6% at work, 8.2% households"
+1989,0.368,0.150,,,census_cps,"Census CPS Oct 1989: 36.8% at work, 15.0% households"
+1990,,,,0.008,worldbank_itu,"World Bank/ITU US internet users 0.8%"
+1993,0.460,0.228,,,census_cps,"Census CPS Oct 1993: ~45-47% at work (midpoint 46.0%), 22.8% households"
+1995,,,,0.092,worldbank_itu,"World Bank/ITU US internet users 9.2%"
+1997,0.498,0.366,,,census_cps,"Census CPS Oct 1997: 49.8% at work, 36.6% households"
+2000,0.560,0.510,,0.431,census_cps;worldbank_itu,"Census CPS 2000: >55% at work (56.0%), 51.0% households; ITU internet 43.1%"
+2003,,0.620,,0.617,census_cps;worldbank_itu,"Census CPS 2003: 62.0% households"
+2005,,,,0.680,worldbank_itu,"World Bank/ITU US internet users 68.0%"
+2010,0.760,0.756,0.312,0.717,census_cps;jaimovich_siu_2020;worldbank_itu,"Census CPS 2010 (>75% work & households); routine share ~31.2% post-recession; ITU internet 71.7%"

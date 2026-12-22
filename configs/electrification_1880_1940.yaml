@@ -1,0 +1,184 @@
+# M3 Blind Test A (EX-ANTE, UNCALIBRATED): Second Industrial Revolution — US Industrial Electrification (1880-1940).
+# Frozen universal mechanism parameters copied verbatim from v0.2-m3-freeze (uk_textile_1780_1860.yaml).
+# Only era-specific technology, sector-share, interest-rate and media inputs are set ex-ante from published literature.
+meta:
+  name: electrification_1880_1940
+  era: "Second Industrial Revolution — US Industrial Electrification (1880-1940) [BLIND TEST A]"
+  start_year: 1880
+  end_year: 1940
+  data_dir: "data/us_electrification_1880_1940"
+  blind_test: "A"
+  frozen_tag: "v0.2-m3-freeze"
+  note: "Ex-ante literature config; ZERO tuning on 1880-1940 data."
+
+run:
+  months: 720                  # 60 years (1880-01 to 1940-01)
+  check_ledger: true
+
+scale:
+  workers: 8000
+  owners: 600
+  regions: 4
+
+units:
+  cents_per_currency: 100
+  milli_per_unit: 1000
+
+sectors:
+  A: {labor_per_unit: 1.0, pref_weight: 0.18}   # US Manufacturing (Census 1880-1900 ~15-20% employment share)
+  B: {labor_per_unit: 1.0, pref_weight: 0.82}   # Agriculture, services, construction, utilities, capital goods
+capital_goods_sector: B
+intermediate_sector: B
+
+consumption_basket:
+  kind: table
+  brackets:
+    - {max_income_ratio: 0.8,  shares: {A: 0.16, B: 0.84}}
+    - {max_income_ratio: 1.4,  shares: {A: 0.18, B: 0.82}}
+    - {max_income_ratio: null, shares: {A: 0.21, B: 0.79}}
+
+technologies:
+  # Steam / mechanical line-shaft factory drive (pre-existing industrial baseline)
+  - {sector: A, key: k0, available_from: 0, theta: 0.0, q: 1.0, kappa: 2.0, m: 0.04,
+     g_perf: 0.0002, g_cost: 0.0, b_learn: 0.0, learn_c0: 1.0e6, self_iter: 0.0,
+     train_months: 6, org_months: 0, entry_skill: 0.25}
+  # Electric motor / unit-drive factory (Pearl Street Station 1882 = month 24; Devine 1983, David 1990, Goldin & Katz 1998)
+  - {sector: A, key: k1, available_from: 24, theta: 0.45, q: 1.15, kappa: 8.5, m: 0.08,
+     g_perf: 0.0008, g_cost: 0.0020, b_learn: 0.08, learn_c0: 4.0e5, self_iter: 0.0,
+     train_months: 6, org_months: 24, entry_skill: 0.25}
+  # Rest of economy
+  - {sector: B, key: k0, available_from: 0, theta: 0.0, q: 1.0, kappa: 2.0, m: 0.0,
+     g_perf: 0.0004, g_cost: 0.0, b_learn: 0.0, learn_c0: 1.0e6, self_iter: 0.0,
+     train_months: 6, org_months: 0, entry_skill: 0.30}
+
+initial:
+  occupation_shares: {A.k0: 0.18, B.k0: 0.79}
+  firms: {A.k0: 160, B.k0: 290}
+  wage: 100.0
+  skill_beta: [7.0, 3.0]
+  worker_cash_months: 3.0
+  owner_cash_months: 24.0
+  firm_cash_months: 3.0
+  firm_debt_to_capital: 0.30
+  bank_equity_to_loans: 0.14
+  gov_cash_months: 0.0
+  markup: 0.10
+  capacity_slack: 0.15
+
+# --- STRICTLY FROZEN FROM v0.2-m3-freeze (uk_textile_1780_1860.yaml) ---
+firm:
+  inv_target: 0.20
+  ewma: 0.25
+  markup_step: 0.01
+  markup_min: 0.0
+  markup_max: 0.45
+  wage_step: 0.01
+  fire_cap: 0.08
+  ramp_eff: 0.55
+  p_review: 0.010
+  payback_median: 36.0
+  payback_sigma: 1.15
+  peer_weight: 0.45
+  n_peer: 8
+  cash_buffer_months: 1.0
+  dividend_rate: 0.50
+  bankrupt_months: 9
+  loss_exit_months: 24
+  invest_gap: 0.10
+  max_expand_rate: 0.010
+  outlook_speed: 0.10
+  rival_weight: 0.50
+  depreciation: 0.005
+  entry_prob: 0.015
+  entry_profit_ref: 0.01
+  entry_min_months: 6.0
+
+bank:
+  r_loan: 0.0040               # US high-grade railroad / Baa bond yields 1880-1940 (~4.5-5.0%/yr)
+  ltv: 0.50
+  ltv_unconstrained: false
+  car_min: 0.08
+  car_target: 0.12
+  amortization: 0.01
+  dividend_rate: 0.50
+  tighten: 20.0
+
+labor:
+  n_cand: 6
+  n_rounds: 3
+  mobility: 0.12
+  ojs_premium: 0.05
+  h_min: 0.20
+
+households:
+  n_shop: 5
+  shop_rounds: 3
+  local_bonus: 0.8
+  price_sens_median: 1.5
+  price_sens_sigma: 0.35
+  c_inc: 0.90
+  c_wealth: 0.05
+  res_ratio: 0.90
+  res_decay: 0.04
+  p_ojs: 0.02
+  eta_learn: 0.05
+  eta_decay: 0.005
+  h0_after_training: 0.50
+  retrain:
+    enabled: true
+    frictionless: false
+    p_consider: 0.08
+    u_trigger: 0.15
+    anxiety_trigger: 0.60
+    horizon_months: 60
+    risk_weight: 2.0
+
+behavior:
+  enabled: true
+  n_friends: 10
+  p_local_friend: 0.88
+  loss_aversion: 2.25
+  ref_wage_speed: 0.04
+  psi_risk: 0.20
+  psi_anxiety: 0.20
+  alpha_vis: 1.0
+  alpha_price: 1.0
+  alpha_threat: 0.50
+  a0: 2.0
+  a_risk: 3.0
+  a_loss: 2.0
+  a_buffer: 1.5
+  a_contagion: 1.5
+  buffer_months: 3.0
+  optimism_beta: [2.0, 5.0]
+  attention_beta: [5.0, 2.0]
+  chi_consume: 0.30
+  chi_reswage: 0.20
+  chi_search: 2.0
+  chi_train: 0.50
+  price_ref_speed: 0.02
+
+channels:
+  word_of_mouth: {enabled: true, p_fact: 0.04, w_emotion: 1.0}
+  mass_media:    {enabled: true, reach: 0.35, p_fact: 0.015, w_emotion: 0.25, amplification: 1.0}  # Newspapers, trade press, radio
+  internet:      {enabled: false}
+
+resistance:
+  enabled: false
+  anxiety_threshold: 0.70
+  share_threshold: 0.30
+  p_event: 0.20
+  decay: 0.90
+  cost_per_level: 0.50
+
+policy:
+  base:
+    tax_wage: 0.0
+    tax_profit: 0.0
+    min_wage: 0.0
+    benefit_replacement: 0.0
+    retrain_stipend: 0.0
+    retrain_fee: 0.0
+    ubi: 0.0
+    investment_tax: {}
+  schedule: []

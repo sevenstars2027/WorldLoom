@@ -22,6 +22,7 @@ if str(ROOT) not in sys.path:
 from core import World, config_hash, deep_merge, load_config, run, save_duckdb, step
 from core.perception import regional_tech_share
 from eval.baselines import no_change_baseline, simple_s_curve_extrapolation
+from eval.m3_blind_and_ablation import evaluate_blind_scenario
 from eval.metrics_eval import evaluate_uk_textile, load_uk_textile_data
 from ui.echarts import render_chart
 
@@ -262,6 +263,8 @@ with st.sidebar.expander("🧠 机制与消融开关", expanded=True):
     peer_w = st.slider("同行模仿权重 φ", 0.0, 1.0, float(base_cfg["firm"]["peer_weight"]), 0.05)
     rt_free = st.checkbox("无摩擦再培训 (消融)", value=bool(base_cfg["households"]["retrain"]["frictionless"]))
     res_on = st.checkbox("启用地区集体抵制", value=bool(base_cfg["resistance"]["enabled"]))
+    inet_base = base_cfg.get("channels", {}).get("internet", {})
+    inet_on = st.checkbox("启用互联网舆论渠道", value=bool(inet_base.get("enabled", False)))
 
 with st.sidebar.expander("🏛 政策杠杆 (默认全关)", expanded=False):
     tax_wage = st.slider("工资税率", 0.0, 0.4, float(base_cfg["policy"]["base"]["tax_wage"]), 0.02)
@@ -294,6 +297,20 @@ live_cfg["bank"]["ltv"] = float(ltv)
 live_cfg["firm"]["peer_weight"] = float(peer_w)
 live_cfg["households"]["retrain"]["frictionless"] = bool(rt_free)
 live_cfg["resistance"]["enabled"] = bool(res_on)
+if inet_on:
+    live_cfg.setdefault("channels", {}).setdefault("internet", {})
+    live_cfg["channels"]["internet"].setdefault("available_from", 0)
+    live_cfg["channels"]["internet"].setdefault("ramp_months", 120)
+    live_cfg["channels"]["internet"].setdefault("reach_start", 0.05)
+    live_cfg["channels"]["internet"].setdefault("reach_end", 0.70)
+    live_cfg["channels"]["internet"].setdefault("p_fact", 0.12)
+    live_cfg["channels"]["internet"].setdefault("w_emotion", 0.50)
+    live_cfg["channels"]["internet"].setdefault("algo_amp", 1.50)
+    live_cfg["channels"]["internet"].setdefault("echo_strength", 0.50)
+    live_cfg["channels"]["internet"].setdefault("distortion", 0.30)
+    live_cfg["channels"]["internet"]["enabled"] = True
+else:
+    live_cfg.setdefault("channels", {}).setdefault("internet", {})["enabled"] = False
 live_cfg["policy"]["base"]["tax_wage"] = float(tax_wage)
 live_cfg["policy"]["base"]["tax_profit"] = float(tax_profit)
 live_cfg["policy"]["base"]["benefit_replacement"] = float(ben_rep)
@@ -564,14 +581,93 @@ with tabs[0]:
 
 # ---------------------------------------------------------------- TAB 2: Historical Validation Page
 with tabs[1]:
-    if not has_hist:
-        st.info("当前基线为 M1 抽象占位场景（无历史真值数据）。点击下方按钮可立即加载 M2 英国棉纺织业 (1780–1860) 校准运行结果。")
-        uk_db = RUNS_DIR / "uk_textile_1780_1860_seed42.duckdb"
-        if uk_db.exists() and st.button("📂 加载 M2 英国棉纺织业 (1780–1860) 校准记录", type="primary"):
-            loaded = _load_duckdb_run(uk_db)
+    q_cols = st.columns(3)
+    for qi, (lbl, fname) in enumerate([
+        ("📂 M2 英国棉纺织业 (1780–1860)", "uk_textile_1780_1860_seed42.duckdb"),
+        ("📂 盲测 A：电气化 (1880–1940)", "electrification_1880_1940_seed42.duckdb"),
+        ("📂 盲测 B：信息技术 (1970–2010)", "it_1970_2010_seed42.duckdb"),
+    ]):
+        p_db = RUNS_DIR / fname
+        if p_db.exists() and q_cols[qi].button(lbl, use_container_width=True, key=f"qload_{qi}"):
+            loaded = _load_duckdb_run(p_db)
             if loaded:
                 st.session_state["branches"][0] = loaded
                 st.rerun()
+
+    if not has_hist:
+        st.info("当前基线为 M1 抽象占位场景（无历史真值数据）。点击上方按钮可一键加载 M2 或 M3 历史验证记录。")
+    elif primary_meta.get("blind_test") in ("A", "B"):
+        data_dir = ROOT / str(primary_meta["data_dir"])
+        with open(CRITERIA_PATH, encoding="utf-8") as f:
+            crit = yaml.safe_load(f)
+        with open(data_dir / "manifest.yaml", encoding="utf-8") as f:
+            manifest = yaml.safe_load(f)
+        obs_df = pd.read_csv(data_dir / "adoption.csv")
+        is_a = primary_meta.get("blind_test") == "A"
+        obs_col = "mech_drive_elec_share" if is_a else "workplace_computer_share"
+        sim_col = "pen_cap_A_k1" if is_a else "emp_share_A_k1"
+        ev = evaluate_blind_scenario(df0, primary["cfg"], data_dir / "adoption.csv", obs_col, sim_col, crit)
+        checks = ev["checks"]
+        n_pass = sum(1 for k, v in checks.items() if k != "all_passed" and v)
+        n_tot = len(checks) - 1
+        st.subheader(f"冻结盲测结果 · {primary_meta.get('era', primary_meta.get('name'))}")
+        if checks["all_passed"]:
+            st.success(f"✅ 盲测全部 {n_pass} / {n_tot} 项通过锁定及格线！(tag={primary_meta.get('frozen_tag')}, cfg={primary['cfg_hash']}, seed={primary['seed']})")
+        else:
+            failed = [k for k, v in checks.items() if k != "all_passed" and not v]
+            st.error(f"❌ 盲测通过 {n_pass} / {n_tot} 项；未过线项：{', '.join(failed)}")
+        b_rows = [
+            {"检验项": "拐点时间误差 (≤10年)", "历史值": f"{ev['t50_obs']:.1f}", "模拟值": f"{ev['t50_sim']:.1f} (误差 {ev['t50_err']:.1f}年)" if pd.notna(ev["t50_sim"]) else "未达50%",
+             "无变化基线": "—", "简单S曲线外推": f"{ev['t50_s_curve']:.1f}", "及格": "✅" if checks["inflection_within_10y"] else "❌"},
+            {"检验项": "渗透率 MAE (优于双基线)", "历史值": "—", "模拟值": f"{ev['mae_sim']:.3f}",
+             "无变化基线": f"{ev['mae_no_change']:.3f}", "简单S曲线外推": f"{ev['mae_s_curve']:.3f}",
+             "及格": "✅" if (checks["beats_no_change"] and checks["beats_s_curve"]) else "❌"},
+            {"检验项": "旧职业自然衰落", "历史值": "下降", "模拟值": f"期末占期初 {100*ev['old_job_end_norm']:.1f}%",
+             "无变化基线": "100%", "简单S曲线外推": "—", "及格": "✅" if checks["direction_old_job_decline"] else "❌"},
+            {"检验项": "相对工资分化方向", "历史值": "分化", "模拟值": f"{ev['pre_wage_ratio']:.2f} → 最低 {ev['min_wage_ratio']:.2f}",
+             "无变化基线": "—", "简单S曲线外推": "—", "及格": "✅" if checks["direction_wage_divergence"] else "❌"},
+            {"检验项": "部门 A 生产率跃升", "历史值": "显著上升", "模拟值": f"期末 {ev['end_prod_mult']:.2f}×",
+             "无变化基线": "1.0×", "简单S曲线外推": "—", "及格": "✅" if checks["direction_productivity_jump"] else "❌"},
+            {"检验项": "过渡期收入分化方向", "历史值": "上升", "模拟值": f"{ev['gini_pre']:.3f} → 峰 {ev['gini_peak']:.3f}",
+             "无变化基线": "0", "简单S曲线外推": "—", "及格": "✅" if checks["direction_inequality_rise"] else "❌"},
+            {"检验项": "微观预防性储蓄", "历史值": ">0", "模拟值": f"{ev['anx_saving_gap_pp']:+.2f}pp ({100*ev['hi_beats_lo_frac']:.0f}%月)",
+             "无变化基线": "0", "简单S曲线外推": "—", "及格": "✅" if checks["micro_precautionary_saving"] else "❌"},
+            {"检验项": "账本精确守恒", "历史值": "0", "模拟值": f"{ev['max_conservation_residual']}",
+             "无变化基线": "—", "简单S曲线外推": "—", "及格": "✅" if checks["exact_conservation"] else "❌"},
+        ]
+        st.dataframe(pd.DataFrame(b_rows), use_container_width=True, hide_index=True)
+
+        start_y = float(primary_meta.get("start_year", 1880))
+        end_y = float(primary_meta.get("end_year", 1940))
+        sim_y = start_y + (df0["month"].to_numpy(float) - 1.0) / 12.0
+        tot_a = df0["emp_A_k0"] + df0["emp_A_k1"]
+        sim_ser = df0["pen_cap_A_k1"].to_numpy(float) if is_a else np.where(tot_a > 0, df0["emp_A_k1"] / np.maximum(tot_a, 1), np.nan)
+        oy, ov = np.array(ev["years"]), np.array(ev["obs"])
+        sc_c = simple_s_curve_extrapolation(sim_y, oy, ov, fit_max_pen=0.15)["pred"]
+        nc_c = no_change_baseline(sim_y, oy, ov)
+        def _xyb(xs, ys, sc=1.0):
+            return [[round(float(x), 2), round(float(y) * sc, 2)] for x, y in zip(xs, ys) if pd.notna(y)]
+        opt_b = {
+            "title": {"text": f"盲测 {primary_meta.get('blind_test')}：模拟 vs 历史 vs 双基线", "left": 10, "top": 8, "textStyle": {"fontSize": 14}},
+            "tooltip": {"trigger": "axis"},
+            "legend": {"top": 34, "left": 10, "type": "scroll", "itemWidth": 14, "textStyle": {"fontSize": 11}},
+            "grid": {"left": 48, "right": 24, "top": 88, "bottom": 44},
+            "xAxis": {"type": "value", "min": start_y, "max": end_y + 1, "name": "年份", "nameLocation": "middle", "nameGap": 25},
+            "yAxis": {"type": "value", "name": "渗透(%)", "nameGap": 12, "min": 0, "max": 105},
+            "series": [
+                {"name": "模拟", "type": "line", "showSymbol": False, "itemStyle": {"color": "#2563EB"}, "lineStyle": {"width": 2.4}, "data": _xyb(sim_y[::3], sim_ser[::3], 100)},
+                {"name": "历史数据", "type": "scatter", "symbolSize": 9, "itemStyle": {"color": "#DC2626"}, "data": _xyb(oy, ov, 100)},
+                {"name": "简单S曲线外推", "type": "line", "showSymbol": False, "lineStyle": {"type": "dashed", "width": 1.6}, "itemStyle": {"color": "#D97706"}, "data": _xyb(sim_y[::6], sc_c[::6], 100)},
+                {"name": "无变化基线", "type": "line", "showSymbol": False, "lineStyle": {"type": "dotted", "width": 1.4}, "itemStyle": {"color": "#64748B"}, "data": _xyb(sim_y[::12], nc_c[::12], 100)},
+            ],
+        }
+        exp_b = pd.DataFrame({"year": oy, "obs": ov, "sim": ev["sim"], "s_curve": ev["s_curve"], "no_change": ev["no_change"]})
+        render_chart(opt_b, exp_b, f"tag={primary_meta.get('frozen_tag')} | cfg={primary['cfg_hash']}, seed={primary['seed']} | MAE={ev['mae_sim']:.3f} vs S曲线={ev['mae_s_curve']:.3f}", f"m3_blind_{primary_meta.get('blind_test')}.csv", key="vb1")
+
+        with st.expander("📚 盲测历史数据来源清单与原始表（缺失值显式标空）", expanded=False):
+            src_rows = [{"来源ID": k, "文献引用": v["citation"], "用途": v["used_for"]} for k, v in manifest["sources"].items()]
+            st.dataframe(pd.DataFrame(src_rows), use_container_width=True, hide_index=True)
+            st.dataframe(obs_df, use_container_width=True, hide_index=True)
     else:
         data_dir = ROOT / str(primary_meta["data_dir"])
         ev = evaluate_uk_textile(df0, primary["cfg"], data_dir, CRITERIA_PATH)

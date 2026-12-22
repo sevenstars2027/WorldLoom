@@ -1,0 +1,39 @@
+dataset: us_it_1970_2010
+description: >
+  Historical quantitative series for the Third Industrial Revolution — US Information Technology
+  and computer diffusion (1970-2010), compiled strictly from published Census/BEA/World Bank
+  and academic sources for M3 Blind Test B. Non-observed years are left blank (missing).
+period:
+  start_year: 1970
+  end_year: 2010
+
+sources:
+  census_cps:
+    citation: "U.S. Census Bureau, Current Population Survey (CPS) October Computer & Internet Use Supplements (1984, 1989, 1993, 1997, 2000, 2003, 2010)."
+    used_for: "Workplace computer use (% of employed adults) and household computer ownership (% of US households)."
+  autor_levy_murnane_2003:
+    citation: "Autor, D. H., Levy, F., & Murnane, R. J. (2003). 'The Skill Content of Recent Technological Change: An Empirical Exploration.' Quarterly Journal of Economics, 118(4): 1279-1333."
+    used_for: "Routine-Biased Technical Change (RBTC) framework: computers substitute for routine cognitive/manual tasks."
+  jaimovich_siu_2020:
+    citation: "Jaimovich, N. & Siu, H. E. (2020). 'Job Polarization and Jobless Recoveries.' Review of Economics and Statistics, 102(1): 129-147 (and Autor & Dorn 2013 AER)."
+    used_for: "US routine occupation employment share decline (1980: ~40.5% -> 2010s: ~31.2%)."
+  jorgenson_stiroh_2000:
+    citation: "Jorgenson, D. W. & Stiroh, K. J. (2000). 'Raising the Speed Limit: U.S. Economic Growth in the Information Age.' Brookings Papers on Economic Activity, 2000(1): 125-211 (BEA hedonic deflators)."
+    used_for: "Quality-adjusted computer price decline (~15-18%/yr 1960-1995, accelerating post-1995)."
+  brynjolfsson_hitt_2000:
+    citation: "Brynjolfsson, E. & Hitt, L. M. (2000). 'Beyond Computation: Information Technology, Organizational Transformation and Business Performance.' Journal of Economic Perspectives, 14(4): 23-48."
+    used_for: "Organizational intangible investment lag for IT productivity gains."
+  worldbank_itu:
+    citation: "International Telecommunication Union (ITU) via World Bank World Development Indicators (WDI) — Individuals using the Internet (% of population, USA)."
+    used_for: "US internet penetration trajectory (1990: 0.8%, 1995: 9.2%, 2000: 43.1%, 2005: 68.0%, 2010: 71.7%)."
+  moodys_baa:
+    citation: "Moody's Seasoned Baa Corporate Bond Yield (via FRED, 1970-2010)."
+    used_for: "Long-term US corporate borrowing rates (1970: ~8.9-9.4%, 2010: ~5.5-6.0%)."
+
+files:
+  - path: adoption.csv
+    units:
+      workplace_computer_share: "ratio [0,1] of employed US adults using a computer at work (primary evaluation target)"
+      household_computer_share: "ratio [0,1] of US households owning a personal computer"
+      routine_emp_share: "ratio [0,1] of working-age population in routine occupations"
+      internet_users_share: "ratio [0,1] of US population using the internet"

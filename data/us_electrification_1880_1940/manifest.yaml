@@ -1,0 +1,36 @@
+dataset: us_electrification_1880_1940
+description: >
+  Historical quantitative series for US industrial manufacturing electrification (1880-1940),
+  compiled strictly from published economic history sources for M3 Blind Test A.
+  Non-census / non-observed years are explicitly left blank (missing).
+period:
+  start_year: 1880
+  end_year: 1940
+
+sources:
+  devine_1983:
+    citation: "Devine, Warren D. Jr. (1983). 'From Shafts to Wires: Historical Perspective on Electrification.' Journal of Economic History, 43(2): 347-372."
+    used_for: "Electric motor horsepower capacity and share of mechanical drive horsepower in US manufacturing (1889-1939)."
+  duboff_1979:
+    citation: "Du Boff, Richard B. (1979). Electric Power in American Manufacturing, 1889-1958. New York: Arno Press (and 1964 PhD / US Census of Manufactures)."
+    used_for: "Primary power electric motor capacity shares and total installed horsepower."
+  david_1990:
+    citation: "David, Paul A. (1990). 'The Dynamo and the Computer: An Historical Perspective on the Modern Productivity Paradox.' American Economic Review, 80(2): 355-361."
+    used_for: "Diffusion milestones (50%+ threshold around 1919) and 1920s unit-drive productivity surge."
+  kendrick_1961:
+    citation: "Kendrick, John W. (1961). Productivity Trends in the United States. NBER / Princeton University Press."
+    used_for: "Interwar (1919-1929) manufacturing labor productivity and TFP acceleration."
+  goldin_katz_1998:
+    citation: "Goldin, Claudia & Katz, Lawrence F. (1998). 'The Origins of Technology-Skill Complementarity.' Quarterly Journal of Economics, 113(3): 693-732."
+    used_for: "Capital-skill complementarity and higher relative wages in electrified manufacturing sectors (1909-1929)."
+  macaulay_moodys:
+    citation: "Macaulay (1938) NBER high-grade railroad bond yields & Moody's Seasoned Baa Corporate Bond Yields (via FRED)."
+    used_for: "Long-term US industrial borrowing rates (1880: ~4.5-5.5%; 1940: ~4.4-4.75%)."
+
+files:
+  - path: adoption.csv
+    units:
+      electric_hp_thousands: "thousands of horsepower (US manufacturing installed electric motor capacity)"
+      mech_drive_elec_share: "ratio [0,1] of US manufacturing mechanical drive HP powered by electric motors (primary evaluation target)"
+      primary_power_elec_share: "ratio [0,1] of total primary mechanical/power capacity"
+      mfg_emp_share: "ratio [0,1] of US total employment in manufacturing"

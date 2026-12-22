@@ -1,0 +1,8 @@
+year,electric_hp_thousands,mech_drive_elec_share,primary_power_elec_share,mfg_emp_share,source,notes
+1880,0,0.000,0.000,0.15,devine_1983;macaulay_moodys,"Pre-commercial industrial electricity; Pearl Street Station opened 1882"
+1889,15,0.003,0.003,,devine_1983;duboff_1979,"~15,000 HP (<1% of mechanical drive capacity); early DC applications"
+1899,475,0.048,0.019,0.19,devine_1983;duboff_1979,"~4-5% mechanical drive (group drive era); primary power share 1.9%"
+1909,4583,0.250,0.092,,devine_1983;duboff_1979;david_1990,"Rapid group-drive expansion; ~25% mechanical drive, 9.2% primary power"
+1919,15612,0.530,0.316,0.255,devine_1983;duboff_1979;david_1990,"Crossed 50% mechanical drive threshold (50-53%); onset of unit-drive 1920s productivity boom"
+1929,33844,0.780,0.530,,devine_1983;duboff_1979;david_1990,"Unit-drive maturation (~75-78% mechanical drive; 53.0% primary power)"
+1939,44800,0.860,0.578,0.23,devine_1983;duboff_1979,"Pre-WWII near-saturation of factory electrification"
