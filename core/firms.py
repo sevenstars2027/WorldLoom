@@ -116,6 +116,7 @@ def adopt_and_invest(w, pol: dict) -> None:
     inv_t = float(fc["inv_target"])
     phi = float(fc["peer_weight"])
     chi_r = float(fc["rival_weight"]) if bc.get("enabled", True) else 0.0
+    retain = float(fc.get("capital_retain", 0.5))
     res_cfg = w.cfg["resistance"]
     adopters, budgets, taxes, new_tech, extra = [], [], [], [], []
     for f in np.where(review)[0]:
@@ -123,6 +124,7 @@ def adopt_and_invest(w, pol: dict) -> None:
         s = T.sector[k]
         qbar = max(F.sales_ewma[f] * (1 + inv_t), 1.0) / w.milli          # units / month
         c_now = unit_cost(w, np.array([k]), np.array([F.wage_offer[f]]), np.array([hbar[f]]))[0]
+        kept_cap_units = retain * F.capital[f] / w.milli                  # reusable existing plant capital (B-units)
         best, best_pb = -1, np.inf
         for k2 in range(T.n):
             if k2 == k or T.sector[k2] != s or not avail[k2] or not F.aware[f, k2]:
@@ -131,7 +133,8 @@ def adopt_and_invest(w, pol: dict) -> None:
             gain = (c_now - c_new) * qbar
             if gain <= 0:
                 continue
-            invest = p_cap * T.kappa[k2] * qbar
+            net_cap_need = max(0.0, T.kappa[k2] * qbar - kept_cap_units)
+            invest = p_cap * net_cap_need
             if res_cfg.get("enabled"):
                 invest *= 1.0 + float(res_cfg["cost_per_level"]) * w.resistance[F.region[f]]
             pb = invest * (1 + investment_tax_rate(pol, T.key[k2])) / gain
@@ -147,12 +150,14 @@ def adopt_and_invest(w, pol: dict) -> None:
         if best_pb > threshold:
             continue
         qbar_milli = qbar * w.milli
-        budget = int(p_cap * T.kappa[best] * qbar)
+        kept_milli = int(F.capital[f] * retain)
+        net_milli = max(0.0, T.kappa[best] * qbar_milli - kept_milli)
+        budget = int(p_cap * net_milli / w.milli)
         adopters.append(f)
         budgets.append(budget)
         taxes.append(investment_tax_rate(pol, T.key[best]))
         new_tech.append(best)
-        extra.append(T.kappa[best] * qbar_milli)
+        extra.append(kept_milli + net_milli)
     if adopters:
         ids = np.array(adopters, np.int64)
         budgets_a = np.array(budgets, np.int64)
@@ -179,24 +184,31 @@ def adopt_and_invest(w, pol: dict) -> None:
             inject = np.minimum(avail_o[feasible], np.maximum(0, outlay[feasible] - spare[feasible]))
             O.cash[ids] -= inject
             F.cash[ids] += inject
-            # scrap old capital (written off), switch technology, buy new capital
-            w.flows["capital_writeoff"] += int(F.capital[ids].sum())
-            F.capital[ids] = 0
+            # retain reusable plant capital, write off obsolete remainder, switch tech, buy incremental capital
+            kept = np.floor(F.capital[ids] * retain).astype(np.int64)
+            w.flows["capital_writeoff"] += int((F.capital[ids] - kept).sum())
+            F.capital[ids] = kept
             F.tech[ids] = new_t
             F.ramp_left[ids] = T.org_months[new_t]
             F.loss_streak[ids] = 0
-            units = _finance_and_buy(w, ids, budgets_a, tx, ex)
-            np.add.at(T.cum_install, new_t, units / np.maximum(T.kappa[new_t], 1e-12))
-            # keep workers able to operate the new technology, release the rest
+            units = _finance_and_buy(w, ids, budgets_a, tx, np.maximum(0.0, ex - kept))
+            np.add.at(T.cum_install, new_t, F.capital[ids] / np.maximum(T.kappa[new_t], 1e-12))
+            # keep workers able to operate new tech OR high-attention incumbents upskilled on the job during rollout
             W = w.workers
+            h_min = float(w.cfg["labor"]["h_min"])
+            upskill_bar = float(w.cfg["labor"].get("upskill_attention_bar", 0.78))
             emp = np.where((W.status == 1) & np.isin(W.employer, ids))[0]
-            occ_new = F.tech[W.employer[emp]]
+            emp_f = W.employer[emp]
+            occ_new = F.tech[emp_f]
             ok = markets.eligible(w, emp, occ_new)
-            keep = emp[ok]
+            on_job_up = (~ok) & (T.org_months[occ_new] > 0) & (W.attention[emp] >= upskill_bar)
+            keep_mask = ok | on_job_up
+            keep = emp[keep_mask]
             W.switches[keep] += 1
             W.occ[keep] = F.tech[W.employer[keep]]
-            W.skill[keep, W.occ[keep]] = np.maximum(W.skill[keep, W.occ[keep]], T.entry_skill[W.occ[keep]])
-            markets.separate(w, emp[~ok])
+            base_sk = np.where(on_job_up[keep_mask], h_min, T.entry_skill[W.occ[keep]])
+            W.skill[keep, W.occ[keep]] = np.maximum(W.skill[keep, W.occ[keep]], base_sk)
+            markets.separate(w, emp[~keep_mask])
             w.flows["adoptions"] += len(ids)
 
     # expansion / replacement investment for firms short of capacity

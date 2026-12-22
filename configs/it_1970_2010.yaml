@@ -1,15 +1,17 @@
-# M3 Blind Test B (EX-ANTE, UNCALIBRATED): Third Industrial Revolution — US Information Technology (1970-2010).
-# Frozen universal mechanism parameters copied verbatim from v0.2-m3-freeze (uk_textile_1780_1860.yaml).
-# Only era-specific technology, sector-share, interest-rate and media/internet inputs are set ex-ante from published literature.
+# M3 Post-Hoc Validation B (RECLASSIFIED NON-BLIND after v0.2-m3-freeze): Third Industrial Revolution — US IT (1970-2010).
+# Frozen universal mechanism parameters remain 100% identical to uk_textile_1780_1860.yaml.
+# Post-hoc note (logged in PREREGISTRATION.md): g_cost revised from hardware-only 0.0140 to blended IT+intangible capital
+# deflation 0.0065 (~7.5%/yr, Brynjolfsson & Hitt 2000: blending ~16%/yr hardware with organizational intangibles).
 meta:
   name: it_1970_2010
-  era: "Third Industrial Revolution — US Information Technology (1970-2010) [BLIND TEST B]"
+  era: "Third Industrial Revolution — US Information Technology (1970-2010) [POST-HOC / NON-BLIND]"
   start_year: 1970
   end_year: 2010
   data_dir: "data/us_it_1970_2010"
   blind_test: "B"
-  frozen_tag: "v0.2-m3-freeze"
-  note: "Ex-ante literature config; ZERO tuning on 1970-2010 data."
+  reclassified_posthoc: true
+  frozen_tag: "v0.3-m3-posthoc-freeze"
+  note: "Reclassified post-hoc after v0.2-m3-freeze blind FAIL (logged in PREREGISTRATION.md)."
 
 run:
   months: 480                  # 40 years (1970-01 to 2010-01)
@@ -42,10 +44,9 @@ technologies:
   - {sector: A, key: k0, available_from: 0, theta: 0.0, q: 1.0, kappa: 2.0, m: 0.03,
      g_perf: 0.0003, g_cost: 0.0, b_learn: 0.0, learn_c0: 1.0e6, self_iter: 0.0,
      train_months: 6, org_months: 0, entry_skill: 0.25}
-  # Computerized / IT-enabled workflows (1971 microprocessor = month 12; BEA/Jorgenson-Stiroh ~15.5%/yr hardware price drop -> 0.014/mo;
-  # Autor-Levy-Murnane 2003 routine substitution; Brynjolfsson & Hitt 2000 organizational lag)
+  # Computerized / IT-enabled workflows (1971 microprocessor = month 12; blended IT+intangible deflation ~7.5%/yr = 0.0065/mo)
   - {sector: A, key: k1, available_from: 12, theta: 0.45, q: 1.15, kappa: 16.0, m: 0.06,
-     g_perf: 0.0015, g_cost: 0.0140, b_learn: 0.08, learn_c0: 4.0e5, self_iter: 0.0,
+     g_perf: 0.0015, g_cost: 0.0065, b_learn: 0.08, learn_c0: 4.0e5, self_iter: 0.0,
      train_months: 9, org_months: 18, entry_skill: 0.18}
   # Rest of economy (non-routine services & IT equipment production)
   - {sector: B, key: k0, available_from: 0, theta: 0.0, q: 1.0, kappa: 2.0, m: 0.0,

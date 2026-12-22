@@ -1,15 +1,15 @@
-# M3 Blind Test A (EX-ANTE, UNCALIBRATED): Second Industrial Revolution — US Industrial Electrification (1880-1940).
-# Frozen universal mechanism parameters copied verbatim from v0.2-m3-freeze (uk_textile_1780_1860.yaml).
-# Only era-specific technology, sector-share, interest-rate and media inputs are set ex-ante from published literature.
+# M3 Post-Hoc Validation A (RECLASSIFIED NON-BLIND after v0.2-m3-freeze): Second Industrial Revolution — US Electrification (1880-1940).
+# ZERO parameter edits vs v0.2-m3-freeze; reclassified non-blind because core/ ramp-up grace & capital reuse were fixed post-blind.
 meta:
   name: electrification_1880_1940
-  era: "Second Industrial Revolution — US Industrial Electrification (1880-1940) [BLIND TEST A]"
+  era: "Second Industrial Revolution — US Industrial Electrification (1880-1940) [POST-HOC / NON-BLIND]"
   start_year: 1880
   end_year: 1940
   data_dir: "data/us_electrification_1880_1940"
   blind_test: "A"
-  frozen_tag: "v0.2-m3-freeze"
-  note: "Ex-ante literature config; ZERO tuning on 1880-1940 data."
+  reclassified_posthoc: true
+  frozen_tag: "v0.3-m3-posthoc-freeze"
+  note: "Config untouched since v0.2-m3-freeze; reclassified post-hoc after core/ ramp-up grace fix (logged in PREREGISTRATION.md)."
 
 run:
   months: 720                  # 60 years (1880-01 to 1940-01)

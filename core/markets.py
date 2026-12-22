@@ -147,6 +147,10 @@ def labor_market(w, p_ojs: np.ndarray) -> None:
     ojs = emp & (rng.random(W.n) < p_ojs)
     seekers = np.where((W.status == 0) | ojs)[0]
     matched = np.zeros(W.n, bool)
+    # Firms facing persistent hiring shortages (prior unfilled vacancies) offer on-the-job training
+    shortage_f = F.unfilled > 0
+    h_min = float(lc["h_min"])
+    upskill_bar = float(lc.get("upskill_attention_bar", 0.78))
     for _ in range(int(lc["n_rounds"])):
         open_f = np.where(V > 0)[0]
         S = seekers[~matched[seekers]]
@@ -156,6 +160,9 @@ def labor_market(w, p_ojs: np.ndarray) -> None:
         cand = open_f[rng.choice(len(open_f), size=(len(S), int(lc["n_cand"])), p=p)]
         occ = F.tech[cand]
         ok = eligible(w, np.repeat(S, cand.shape[1]), occ.ravel()).reshape(cand.shape)
+        # Allow on-the-job training hire when firm has unfilled shortage and worker has high learning attention
+        ojt = (~ok) & shortage_f[cand] & (W.attention[S][:, None] >= upskill_bar)
+        ok |= ojt
         wage = F.wage_offer[cand]
         is_emp = W.status[S] == 1
         floor = np.where(is_emp, W.wage[S] * (1 + float(lc["ojs_premium"])), W.res_wage[S])
@@ -180,7 +187,7 @@ def labor_market(w, p_ojs: np.ndarray) -> None:
         matched[hire_w] = True
         new_occ = F.tech[hire_f]
         W.switches[hire_w] += (new_occ != W.occ[hire_w]).astype(np.int64)
-        W.skill[hire_w, new_occ] = np.maximum(W.skill[hire_w, new_occ], T.entry_skill[new_occ])
+        W.skill[hire_w, new_occ] = np.maximum(W.skill[hire_w, new_occ], np.maximum(T.entry_skill[new_occ], h_min))
         W.status[hire_w] = 1
         W.employer[hire_w] = hire_f
         W.occ[hire_w] = new_occ

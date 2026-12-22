@@ -581,11 +581,12 @@ with tabs[0]:
 
 # ---------------------------------------------------------------- TAB 2: Historical Validation Page
 with tabs[1]:
-    q_cols = st.columns(3)
+    q_cols = st.columns(4)
     for qi, (lbl, fname) in enumerate([
-        ("📂 M2 英国棉纺织业 (1780–1860)", "uk_textile_1780_1860_seed42.duckdb"),
-        ("📂 盲测 A：电气化 (1880–1940)", "electrification_1880_1940_seed42.duckdb"),
-        ("📂 盲测 B：信息技术 (1970–2010)", "it_1970_2010_seed42.duckdb"),
+        ("📂 M2 英国纺织 (1780–1860)", "uk_textile_1780_1860_seed42.duckdb"),
+        ("📂 复检 A 电气化 (1880–1940)", "electrification_1880_1940_seed42.duckdb"),
+        ("📂 复检 B 信息技术 (1970–2010)", "it_1970_2010_seed42.duckdb"),
+        ("📂 真盲测 C 拖拉机 (1910–1960)", "tractors_1910_1960_seed42.duckdb"),
     ]):
         p_db = RUNS_DIR / fname
         if p_db.exists() and q_cols[qi].button(lbl, use_container_width=True, key=f"qload_{qi}"):
@@ -596,26 +597,33 @@ with tabs[1]:
 
     if not has_hist:
         st.info("当前基线为 M1 抽象占位场景（无历史真值数据）。点击上方按钮可一键加载 M2 或 M3 历史验证记录。")
-    elif primary_meta.get("blind_test") in ("A", "B"):
+    elif primary_meta.get("blind_test") in ("A", "B", "C"):
         data_dir = ROOT / str(primary_meta["data_dir"])
         with open(CRITERIA_PATH, encoding="utf-8") as f:
             crit = yaml.safe_load(f)
         with open(data_dir / "manifest.yaml", encoding="utf-8") as f:
             manifest = yaml.safe_load(f)
         obs_df = pd.read_csv(data_dir / "adoption.csv")
-        is_a = primary_meta.get("blind_test") == "A"
-        obs_col = "mech_drive_elec_share" if is_a else "workplace_computer_share"
-        sim_col = "pen_cap_A_k1" if is_a else "emp_share_A_k1"
-        ev = evaluate_blind_scenario(df0, primary["cfg"], data_dir / "adoption.csv", obs_col, sim_col, crit)
+        bt = primary_meta.get("blind_test")
+        df_eval = df0.copy()
+        if bt == "A":
+            obs_col, sim_col = "mech_drive_elec_share", "pen_cap_A_k1"
+        elif bt == "B":
+            obs_col, sim_col = "workplace_computer_share", "emp_share_A_k1"
+        else:
+            obs_col, sim_col = "farms_with_tractors_share", "firm_share_A_k1"
+            tot_f = df_eval["firms_A_k0"] + df_eval["firms_A_k1"]
+            df_eval["firm_share_A_k1"] = np.where(tot_f > 0, df_eval["firms_A_k1"] / np.maximum(tot_f, 1), np.nan)
+        ev = evaluate_blind_scenario(df_eval, primary["cfg"], data_dir / "adoption.csv", obs_col, sim_col, crit)
         checks = ev["checks"]
         n_pass = sum(1 for k, v in checks.items() if k != "all_passed" and v)
         n_tot = len(checks) - 1
-        st.subheader(f"冻结盲测结果 · {primary_meta.get('era', primary_meta.get('name'))}")
+        st.subheader(f"历史验证结果 · {primary_meta.get('era', primary_meta.get('name'))}")
         if checks["all_passed"]:
-            st.success(f"✅ 盲测全部 {n_pass} / {n_tot} 项通过锁定及格线！(tag={primary_meta.get('frozen_tag')}, cfg={primary['cfg_hash']}, seed={primary['seed']})")
+            st.success(f"✅ 全部 {n_pass} / {n_tot} 项通过锁定及格线！(tag={primary_meta.get('frozen_tag')}, cfg={primary['cfg_hash']}, seed={primary['seed']})")
         else:
             failed = [k for k, v in checks.items() if k != "all_passed" and not v]
-            st.error(f"❌ 盲测通过 {n_pass} / {n_tot} 项；未过线项：{', '.join(failed)}")
+            st.error(f"❌ 通过 {n_pass} / {n_tot} 项；未过线项：{', '.join(failed)}")
         b_rows = [
             {"检验项": "拐点时间误差 (≤10年)", "历史值": f"{ev['t50_obs']:.1f}", "模拟值": f"{ev['t50_sim']:.1f} (误差 {ev['t50_err']:.1f}年)" if pd.notna(ev["t50_sim"]) else "未达50%",
              "无变化基线": "—", "简单S曲线外推": f"{ev['t50_s_curve']:.1f}", "及格": "✅" if checks["inflection_within_10y"] else "❌"},
@@ -641,7 +649,12 @@ with tabs[1]:
         end_y = float(primary_meta.get("end_year", 1940))
         sim_y = start_y + (df0["month"].to_numpy(float) - 1.0) / 12.0
         tot_a = df0["emp_A_k0"] + df0["emp_A_k1"]
-        sim_ser = df0["pen_cap_A_k1"].to_numpy(float) if is_a else np.where(tot_a > 0, df0["emp_A_k1"] / np.maximum(tot_a, 1), np.nan)
+        if bt == "A":
+            sim_ser = df0["pen_cap_A_k1"].to_numpy(float)
+        elif bt == "B":
+            sim_ser = np.where(tot_a > 0, df0["emp_A_k1"] / np.maximum(tot_a, 1), np.nan)
+        else:
+            sim_ser = df_eval["firm_share_A_k1"].to_numpy(float)
         oy, ov = np.array(ev["years"]), np.array(ev["obs"])
         sc_c = simple_s_curve_extrapolation(sim_y, oy, ov, fit_max_pen=0.15)["pred"]
         nc_c = no_change_baseline(sim_y, oy, ov)

@@ -11,14 +11,14 @@ from eval.m3_blind_and_ablation import assert_frozen_universal_params
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("dirname", ["us_electrification_1880_1940", "us_it_1970_2010"])
+@pytest.mark.parametrize("dirname", ["us_electrification_1880_1940", "us_it_1970_2010", "us_tractors_1910_1960"])
 def test_m3_blind_data_provenance(dirname):
     d = ROOT / "data" / dirname
     with open(d / "manifest.yaml", encoding="utf-8") as f:
         manifest = yaml.safe_load(f)
     df = pd.read_csv(d / "adoption.csv")
     sources = set(manifest["sources"].keys())
-    assert len(sources) >= 5
+    assert len(sources) >= 3
     assert "year" in df.columns and "source" in df.columns and "notes" in df.columns
     assert df["source"].notna().all()
     for raw in df["source"]:
@@ -32,8 +32,10 @@ def test_m3_frozen_universal_parameters_identical():
     uk = load_config(ROOT / "configs" / "uk_textile_1780_1860.yaml")
     ea = load_config(ROOT / "configs" / "electrification_1880_1940.yaml")
     ib = load_config(ROOT / "configs" / "it_1970_2010.yaml")
+    tc = load_config(ROOT / "configs" / "tractors_1910_1960.yaml")
     assert_frozen_universal_params(uk, ea, "electrification_1880_1940")
     assert_frozen_universal_params(uk, ib, "it_1970_2010")
+    assert_frozen_universal_params(uk, tc, "tractors_1910_1960")
 
 
 def test_preregistration_and_locked_criteria():

@@ -50,8 +50,22 @@ Only empirically grounded, era-specific configuration inputs drawn from publishe
 
 ## 4. Integrity & Post-Result Modification Log
 
-- Every blind test is run **once** against the frozen `v0.2-m3-freeze` engine and ex-ante config.
-- If a blind test fails any criterion, failure reasons and candidate structural/config remedies are reported to the user **without modifying frozen code or re-scoring the blind test**.
-- Any subsequent change after inspecting blind-test outputs must be appended below, and that scenario is permanently reclassified as **non-blind (post-hoc calibrated)**.
+### 4.1 Record of `v0.2-m3-freeze` Blind Tests A & B (2026-12-22, commit `bf99053`)
+- **Blind Test A (US Electrification 1880–1940)**: **FAILED** (`0/5` seeds passed all criteria; median `t50 = 1932.5` vs `1917.9`, error `14.6y > 10y`; `MAE = 0.175` vs S-curve `0.138`; exact conservation `0/0`).
+- **Blind Test B (US IT 1970–2010)**: **FAILED** (`0/5` seeds passed all criteria on `emp_share_A_k1`; `4/5` plateaued at `36%–45%`; `seed=42 t50 = 2009.0` vs `1997.1`; exact conservation `0/0`).
+- **Root causes diagnosed** (user selected Option 1):
+  1. `core/finance.py`: Firms in multi-year organizational ramp-up (`ramp_left > 0`, e.g., 18–24 months) were prematurely liquidated by `bankrupt_months = 9` before completing installation; and `core/firms.py` wrote off 100% of existing plant capital (`capital_retain = 0`) even when retrofitting already-capitalized factories/offices.
+  2. `core/firms.py` & `core/markets.py`: Technologies with `entry_skill < h_min` fired 100% of incumbents on adoption and blocked on-the-job training during skill shortages, locking IT into a permanent two-tier wage equilibrium (`w0/w1 = 0.27`).
+  3. `configs/it_1970_2010.yaml`: Ex-ante `g_cost = 0.0140` applied hardware-only Moore's Law deflation to total IT + intangible organizational capital.
 
-*(No post-freeze modifications as of `v0.2-m3-freeze`.)*
+### 4.2 Post-Blind Modifications & Reclassification (`v0.3-m3-posthoc-freeze`, 2026-12-22)
+- **Changes made to `core/`** (all era-agnostic, zero special cases):
+  1. `core/finance.py`: Pause `distress` and `loss_streak` increments while a firm is actively in planned installation ramp-up (`ramp_left > 0`).
+  2. `core/firms.py`: Retain `capital_retain = 0.50` of reusable existing plant capital on same-sector technology upgrade (with exact integer write-off conservation).
+  3. `core/firms.py` & `core/markets.py`: Allow high-attention workers (`attention >= 0.78`) to receive on-the-job upskilling during `org_months > 0` rollouts or persistent hiring shortages (`unfilled > 0`).
+- **Reclassification**: Per hard constraints, **US Electrification (A)** and **US IT (B)** are permanently reclassified as **POST-HOC / NON-BLIND validation** after `v0.2-m3-freeze`. All universal parameters remain strictly identical across scenarios.
+
+### 4.3 New True Blind Test C Pre-Registered Under `v0.3-m3-posthoc-freeze`
+- **Scenario**: **US Agricultural Mechanization — Tractors (1910–1960)** (`configs/tractors_1910_1960.yaml`, data `data/us_tractors_1910_1960/adoption.csv`, USDA Census of Agriculture / Olmstead & Rhode 2001 / Manuelli & Seshadri 2014).
+- **Status at tag `v0.3-m3-posthoc-freeze`**: **NEVER RUN BEFORE FREEZE**. Evaluated strictly once against the unchanged `eval/criteria.yaml` (`v0.2-frozen`) on seeds `[42, 43, 44, 45, 46]`, using `firm_share_A_k1` vs `farms_with_tractors_share` (`t50_obs ≈ 1950.9`).
+- **Next True Out-of-Sample Check**: M4 Recent AI Verification (2022–2026).

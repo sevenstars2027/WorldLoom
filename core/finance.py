@@ -102,11 +102,12 @@ def bank_and_dividends(w, pol: dict) -> None:
             O.cash += per
             O.income += per
             b.equity -= per * O.n
-    # distress bookkeeping
+    # distress bookkeeping (firms actively in planned org ramp-up get a transitional grace period)
     equity_val = F.cash + credit.collateral_value(w, np.arange(F.n)) - F.debt
-    bad = alive & (F.short_pay | (unpaid > 0) | ((F.profit_month < 0) & (equity_val < 0)))
+    in_ramp = F.ramp_left > 0
+    bad = alive & (~in_ramp) & (F.short_pay | (unpaid > 0) | ((F.profit_month < 0) & (equity_val < 0)))
     F.distress[:] = np.where(bad, F.distress + 1, np.maximum(0, F.distress - 1))
-    F.loss_streak[:] = np.where(alive & (F.profit_ewma < 0), F.loss_streak + 1, 0)
+    F.loss_streak[:] = np.where(alive & (~in_ramp) & (F.profit_ewma < 0), F.loss_streak + 1, 0)
 
 
 def depreciate(w) -> None:

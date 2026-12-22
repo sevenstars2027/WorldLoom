@@ -1,0 +1,10 @@
+year,farms_with_tractors_share,source,notes
+1910,0.000,olmstead_rhode_2001;manuelli_seshadri_2014,"Pre-Fordson era; negligible tractor adoption"
+1920,0.036,olmstead_rhode_2001;usda_census_ag,"1920 US Census of Agriculture: 3.6% of US farms reporting tractors"
+1925,0.074,olmstead_rhode_2001;usda_census_ag,"1925 US Census of Agriculture: 7.4% of US farms"
+1930,0.135,olmstead_rhode_2001;usda_census_ag,"1930 US Census of Agriculture: 13.5% of US farms"
+1935,,olmstead_rhode_2001;usda_census_ag,"Missing: 1935 mid-decade Census of Agriculture did not ask tractor ownership"
+1940,0.231,olmstead_rhode_2001;usda_census_ag,"1940 US Census of Agriculture: 23.1% of US farms"
+1945,0.342,olmstead_rhode_2001;usda_census_ag,"1945 US Census of Agriculture: 34.2% of US farms"
+1950,0.470,olmstead_rhode_2001;usda_census_ag,"1950 US Census of Agriculture: 47.0% of US farms"
+1954,0.600,olmstead_rhode_2001;usda_census_ag,"1954 US Census of Agriculture: ~60.0% of US farms"

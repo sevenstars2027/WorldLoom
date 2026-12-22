@@ -1,0 +1,25 @@
+dataset: us_tractors_1910_1960
+description: >
+  Historical quantitative series for US agricultural tractor diffusion (1910-1960),
+  compiled strictly from USDA Census of Agriculture and peer-reviewed economic history
+  for True Blind Test C (run strictly once after v0.3-m3-posthoc-freeze).
+  Non-census years (including 1935, when the Census did not ask tractor ownership) are left blank.
+period:
+  start_year: 1910
+  end_year: 1960
+
+sources:
+  olmstead_rhode_2001:
+    citation: "Olmstead, Alan L. & Rhode, Paul W. (2001). 'Reshaping the Landscape: The Impact and Diffusion of the Tractor in American Agriculture, 1910-1960.' Journal of Economic History, 61(3): 663-698."
+    used_for: "Percentage of US farms reporting tractors across USDA Census of Agriculture benchmarks (1920-1954); notes 1935 omission."
+  manuelli_seshadri_2014:
+    citation: "Manuelli, Rodolfo E. & Seshadri, Ananth (2014). 'Frictionless Technology Diffusion: The Case of Tractors.' American Economic Review, 104(4): 1368-1391."
+    used_for: "Tractor quality improvement, farm labor substitution, rising non-farm wages pulling farm labor out, and 50-year diffusion dynamics."
+  usda_census_ag:
+    citation: "U.S. Department of Agriculture / Bureau of the Census, Census of Agriculture Historical Statistics (1910-1960)."
+    used_for: "Farm tractor ownership share and agricultural share of US labor force."
+
+files:
+  - path: adoption.csv
+    units:
+      farms_with_tractors_share: "ratio [0,1] of US farms reporting tractors (primary evaluation target)"
