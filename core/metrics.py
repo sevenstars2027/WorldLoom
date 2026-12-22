@@ -7,7 +7,7 @@ from pathlib import Path
 import duckdb
 import numpy as np
 
-from . import credit
+from . import credit, perception
 
 
 def gini(x: np.ndarray) -> float:
@@ -105,6 +105,7 @@ def collect(w, residuals: dict[str, int], s_hash: str) -> dict:
     row["mean_threat"] = float(W.threat.mean())
     row["mean_risk_job"] = float(W.risk_job.mean())
     row["resistance_mean"] = float(w.resistance.mean())
+    row["online_share"] = float(perception.internet_reach(w))
     row["worker_saving_rate"] = 1.0 - fl["worker_spend"] / max(1, fl["worker_income"])
     row["saving_rate_hi_anx"] = (1.0 - fl["spend_hi_anx"] / fl["inc_hi_anx"]) if fl["inc_hi_anx"] > 0 else np.nan
     row["saving_rate_lo_anx"] = (1.0 - fl["spend_lo_anx"] / fl["inc_lo_anx"]) if fl["inc_lo_anx"] > 0 else np.nan

@@ -85,6 +85,33 @@ def test_duckdb_export(tmp_path):
     assert meta == (w.cfg_hash, 9, 40)
 
 
-def test_internet_channel_reserved():
-    with pytest.raises(NotImplementedError):
-        load_config(CFG, {"channels": {"internet": {"enabled": True}}})
+def test_internet_opinion_channel_amplifies_and_conserves():
+    ov = {
+        **MED,
+        "channels": {
+            "internet": {
+                "enabled": True,
+                "available_from": 120,
+                "ramp_months": 60,
+                "reach_start": 0.05,
+                "reach_end": 0.80,
+                "p_fact": 0.15,
+                "w_emotion": 0.8,
+                "algo_amp": 2.0,
+                "echo_strength": 0.5,
+                "distortion": 0.5,
+            }
+        },
+    }
+    w_off = run(CFG, seed=42, months=240, overrides=MED)
+    w_on = run(CFG, seed=42, months=240, overrides=ov)
+    # Exact conservation and determinism hold with internet channel enabled
+    assert all(r["res_money"] == 0 and r["res_goods_max"] == 0 and r["res_capital"] == 0 for r in w_on.metrics)
+    w_on2 = run(CFG, seed=42, months=240, overrides=ov)
+    assert w_on.hashes == w_on2.hashes
+    # Before available_from (month 119), trajectories are identical; after, online reach ramps up and shifts emotion/awareness
+    assert w_off.hashes[118] == w_on.hashes[118]
+    assert w_off.hashes[-1] != w_on.hashes[-1]
+    assert w_on.metrics[118]["online_share"] == 0.0
+    assert abs(w_on.metrics[180]["online_share"] - 0.80) < 0.02
+    assert sum(r["mean_anxiety"] for r in w_on.metrics[120:]) > sum(r["mean_anxiety"] for r in w_off.metrics[120:])

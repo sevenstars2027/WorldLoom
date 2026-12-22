@@ -55,5 +55,11 @@ def validate(cfg: dict) -> None:
         raise ValueError("initial occupation shares exceed 1")
     if sum(cfg["initial"]["firms"].values()) > cfg["scale"]["owners"]:
         raise ValueError("more initial firms than owners")
-    if cfg.get("channels", {}).get("internet", {}).get("enabled"):
-        raise NotImplementedError("internet opinion channel is reserved for a later milestone")
+    inet = cfg.get("channels", {}).get("internet", {})
+    if inet.get("enabled"):
+        for key in ("reach_start", "reach_end", "p_fact", "echo_strength"):
+            if key in inet and not (0.0 <= float(inet[key]) <= 1.0):
+                raise ValueError(f"channels.internet.{key} must be in [0, 1]")
+        for key in ("w_emotion", "algo_amp", "distortion"):
+            if key in inet and float(inet[key]) < 0.0:
+                raise ValueError(f"channels.internet.{key} must be >= 0")

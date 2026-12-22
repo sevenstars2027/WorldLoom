@@ -26,14 +26,54 @@ def regional_tech_share(w) -> np.ndarray:
     return m / np.maximum(sec_tot[:, T.sector], 1e-12)
 
 
+def global_tech_share(w) -> np.ndarray:
+    """[tech] economy-wide share of sector capacity (visible through broadcast/network media)."""
+    F, T = w.firms, w.tech
+    cap = np.where(F.alive, F.capital / np.maximum(T.kappa[F.tech], 1e-12), 0.0)
+    m = np.zeros(T.n)
+    np.add.at(m, F.tech, cap)
+    sec_tot = np.zeros(w.n_sectors)
+    for s in range(w.n_sectors):
+        sec_tot[s] = m[T.sector == s].sum()
+    return m / np.maximum(sec_tot[T.sector], 1e-12)
+
+
+def internet_reach(w) -> float:
+    """Current share of population connected to the algorithmic network opinion channel."""
+    inet = w.cfg["channels"].get("internet", {})
+    if not inet.get("enabled", False):
+        return 0.0
+    avail = int(inet.get("available_from", 0))
+    if w.t < avail:
+        return 0.0
+    r0 = float(inet.get("reach_start", inet.get("reach", 0.0)))
+    r1 = float(inet.get("reach_end", inet.get("reach", r0)))
+    ramp = int(inet.get("ramp_months", 0))
+    if ramp <= 0:
+        return float(np.clip(r1, 0.0, 1.0))
+    frac = min(1.0, max(0.0, (w.t - avail) / ramp))
+    return float(np.clip(r0 + (r1 - r0) * frac, 0.0, 1.0))
+
+
 def update_workers(w) -> None:
     W, F, T = w.workers, w.firms, w.tech
     bc, ch = w.cfg["behavior"], w.cfg["channels"]
     rng = w.rng["perception"]
     avail = T.available(w.t)
     wom, media = ch["word_of_mouth"], ch["mass_media"]
+    inet = ch.get("internet", {})
+    inet_on = bool(inet.get("enabled", False))
+    reach_net = internet_reach(w)
+    online = np.zeros(W.n, bool)
+    if inet_on and reach_net > 0.0:
+        if reach_net >= 1.0:
+            online[:] = True
+        else:
+            online = W.attention >= float(np.quantile(W.attention, 1.0 - reach_net))
     p_wom = float(wom["p_fact"]) if wom.get("enabled") else 0.0
     p_media = float(media["p_fact"]) * float(media["reach"]) if media.get("enabled") else 0.0
+    p_inet_base = float(inet.get("p_fact", 0.0)) * reach_net if (inet_on and reach_net > 0.0) else 0.0
+    g_share = global_tech_share(w) if (inet_on and reach_net > 0.0) else None
 
     # (a) awareness of technologies
     emp = W.status == 1
@@ -43,6 +83,9 @@ def update_workers(w) -> None:
             continue
         n_aware = W.aware[W.friends, k].sum(axis=1)
         p = 1.0 - (1.0 - p_media) * (1.0 - p_wom) ** n_aware
+        if p_inet_base > 0.0:
+            p_net = np.minimum(0.95, p_inet_base * (1.0 + float(inet.get("algo_amp", 0.0)) * g_share[k]))
+            p = np.where(online, 1.0 - (1.0 - p) * (1.0 - p_net), p)
         direct = emp & (F.tech[np.maximum(W.employer, 0)] == k)
         W.aware[:, k] |= direct | (draw < p)
 
@@ -51,7 +94,14 @@ def update_workers(w) -> None:
     price_drop = np.maximum(0.0, (w.price_ref - w.price_index) / np.maximum(w.price_ref, 1e-12))
     gap = T.theta_gap[W.occ]                                  # [n, tech]
     vis = share[W.region]                                     # [n, tech]
+    if inet_on and reach_net > 0.0 and online.any():
+        # Online users also see economy-wide adoption headlines and distortion/exaggeration
+        vis = np.where(online[:, None], np.maximum(vis, g_share[None, :]), vis)
     signal = float(bc["alpha_vis"]) * vis + float(bc["alpha_price"]) * price_drop[T.sector][None, :]
+    if inet_on and reach_net > 0.0 and online.any():
+        dist = float(inet.get("distortion", 0.0))
+        if dist > 0.0:
+            signal = np.where(online[:, None], signal * (1.0 + dist), signal)
     W.threat[:] = np.clip(W.attention * (W.aware * gap * signal).sum(axis=1), 0.0, 1.0)
 
     # (c) subjective job-loss risk
@@ -78,6 +128,18 @@ def update_workers(w) -> None:
             1, np.bincount(W.region, minlength=w.n_regions))
         contagion += (float(media["w_emotion"]) * float(media["reach"]) * float(media["amplification"])
                       * reg_mean[W.region])
+    if inet_on and reach_net > 0.0 and online.any():
+        # Algorithmic feed amplifies high-anxiety posts + occupational echo chamber
+        algo_amp = float(inet.get("algo_amp", 1.0))
+        echo = float(inet.get("echo_strength", 0.5))
+        w_emo = float(inet.get("w_emotion", 0.5))
+        post_w = 1.0 + algo_amp * W.anxiety[online]
+        viral_anx = float(np.sum(W.anxiety[online] * post_w) / np.maximum(np.sum(post_w), 1e-12))
+        occ_sum = np.bincount(W.occ[online], weights=W.anxiety[online], minlength=T.n)
+        occ_cnt = np.bincount(W.occ[online], minlength=T.n)
+        occ_anx = np.where(occ_cnt > 0, occ_sum / np.maximum(occ_cnt, 1), viral_anx)
+        feed_anx = echo * occ_anx[W.occ] + (1.0 - echo) * viral_anx
+        contagion += np.where(online, w_emo * feed_anx, 0.0)
     x = (float(bc["a_risk"]) * W.risk_job + float(bc["a_loss"]) * loss / float(bc["loss_aversion"])
          + float(bc["a_buffer"]) * buffer_gap + float(bc["a_contagion"]) * contagion - float(bc["a0"]))
     pa = float(bc["psi_anxiety"])
@@ -94,8 +156,11 @@ def update_owners(w) -> None:
     rng = w.rng["perception"]
     avail = T.available(w.t)
     wom, media = ch["word_of_mouth"], ch["mass_media"]
+    inet = ch.get("internet", {})
+    reach_net = internet_reach(w)
     p_wom = float(wom["p_fact"]) if wom.get("enabled") else 0.0
     p_media = float(media["p_fact"]) * float(media["reach"]) if media.get("enabled") else 0.0
+    p_inet = float(inet.get("p_fact", 0.0)) * reach_net if (inet.get("enabled") and reach_net > 0.0) else 0.0
     share = regional_tech_share(w)
     peer_alive = F.alive[F.peers]
     for k in range(T.n):
@@ -103,7 +168,7 @@ def update_owners(w) -> None:
         if not avail[k]:
             continue
         n_users = (peer_alive & (F.tech[F.peers] == k)).sum(axis=1)
-        p = 1.0 - (1.0 - p_media) * (1.0 - p_wom) ** n_users * (1.0 - share[F.region, k] * p_wom * 4)
+        p = 1.0 - (1.0 - p_media) * (1.0 - p_inet) * (1.0 - p_wom) ** n_users * (1.0 - share[F.region, k] * p_wom * 4)
         F.aware[:, k] |= (draw < p) | (F.alive & (F.tech == k))
 
     # rival pressure: share of same-sector regional rivals that sell clearly cheaper with another technology

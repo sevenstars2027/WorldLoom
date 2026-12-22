@@ -1,8 +1,7 @@
-# Pass/fail criteria for M2 calibration check and M3 blind tests.
-# Per project rules, this file must be reviewed and locked (git tag) BEFORE running M3 blind tests,
-# and must NOT be modified after viewing blind-test results.
-version: "0.1-draft"
-status: "draft_for_m2_review_lock_before_m3"
+# Pass/fail criteria locked BEFORE M3 blind tests (tag: v0.2-m3-freeze).
+# Per hard constraints, this file MUST NOT be modified after viewing Blind Test A or B results.
+version: "0.2-frozen"
+status: "LOCKED_FOR_M3_BLIND_TESTS"
 
 baseline_settings:
   simple_s_curve_fit_max_pen: 0.15   # Fit logistic S-curve only on early pre-takeoff observations (0 < p <= 0.15; fallback: first 2 positive points)
