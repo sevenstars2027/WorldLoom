@@ -1,0 +1,18 @@
+[project]
+name = "worldloom"
+version = "0.1.0"
+description = "Replayable, branchable rule-based macro sandbox"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "pyyaml",
+    "duckdb",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+ui = ["streamlit"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

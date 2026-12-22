@@ -1,0 +1,168 @@
+# M1 抽象两部门场景。所有数值均为占位值，未经校准，不代表任何历史数据。
+meta:
+  name: m1_abstract
+  note: "placeholder parameters - NOT calibrated"
+
+run:
+  months: 600
+  check_ledger: true
+
+scale:
+  workers: 8000
+  owners: 600          # 每个厂主最多一家厂；厂商槽位 = 厂主
+  regions: 4
+
+units:
+  cents_per_currency: 100
+  milli_per_unit: 1000
+
+sectors:              # 部门名只在配置中出现
+  A: {labor_per_unit: 1.0, pref_weight: 0.30}
+  B: {labor_per_unit: 1.0, pref_weight: 0.70}
+capital_goods_sector: B
+intermediate_sector: B
+
+consumption_basket:
+  kind: ces            # 占位实现；未来替换为 国家 × 收入组 × 消费品类 的真实份额表
+  elasticity: 0.8
+
+technologies:
+  - {sector: A, key: k0, available_from: 0,   theta: 0.0, q: 1.0, kappa: 0.5, m: 0.0,
+     g_perf: 0.0,   g_cost: 0.0,   b_learn: 0.0, learn_c0: 1.0e6, self_iter: 0.0,
+     train_months: 12, org_months: 0, entry_skill: 0.10}
+  - {sector: A, key: k1, available_from: 120, theta: 0.6, q: 1.5, kappa: 6.0, m: 0.05,
+     g_perf: 0.002, g_cost: 0.002, b_learn: 0.2, learn_c0: 2.0e5, self_iter: 0.0,
+     train_months: 3,  org_months: 6, entry_skill: 0.30}
+  - {sector: B, key: k0, available_from: 0,   theta: 0.0, q: 1.0, kappa: 2.0, m: 0.0,
+     g_perf: 0.0,   g_cost: 0.0,   b_learn: 0.0, learn_c0: 1.0e6, self_iter: 0.0,
+     train_months: 6,  org_months: 0, entry_skill: 0.30}
+
+initial:
+  occupation_shares: {A.k0: 0.30, B.k0: 0.65}   # 余下为失业
+  firms: {A.k0: 300, B.k0: 150}                 # 余下厂主暂无工厂
+  wage: 100.0                                   # 货币单位/月
+  skill_beta: [7.0, 3.0]
+  worker_cash_months: 3.0
+  owner_cash_months: 24.0
+  firm_cash_months: 3.0
+  firm_debt_to_capital: 0.3
+  bank_equity_to_loans: 0.12
+  gov_cash_months: 0.0
+  markup: 0.10
+  capacity_slack: 0.15
+
+firm:
+  inv_target: 0.2
+  ewma: 0.3
+  markup_step: 0.01
+  markup_min: 0.0
+  markup_max: 0.5
+  wage_step: 0.01
+  fire_cap: 0.10
+  ramp_eff: 0.6
+  p_review: 0.05
+  payback_median: 36.0
+  payback_sigma: 0.5
+  peer_weight: 0.5      # phi；消融时设 0
+  n_peer: 8
+  cash_buffer_months: 1.0
+  dividend_rate: 0.5
+  bankrupt_months: 6
+  loss_exit_months: 18
+  invest_gap: 0.10       # 产能缺口超过该比例才扩产
+  outlook_speed: 0.1
+  rival_weight: 0.5      # chi_r
+  depreciation: 0.005
+  entry_prob: 0.02
+  entry_profit_ref: 0.01
+  entry_min_months: 6.0  # 厂主现金至少相当于 N 个月平均工资
+
+bank:
+  r_loan: 0.004
+  ltv: 0.5
+  ltv_unconstrained: false   # 消融：关闭信贷约束
+  car_min: 0.08
+  car_target: 0.12
+  amortization: 0.01
+  dividend_rate: 0.5
+  tighten: 20.0              # 违约率上升时收紧 ltv 的强度
+
+labor:
+  n_cand: 6
+  n_rounds: 3
+  mobility: 0.15             # 跨地区求职被接受的概率
+  ojs_premium: 0.05
+  h_min: 0.2
+
+households:
+  n_shop: 5
+  shop_rounds: 3
+  local_bonus: 0.5
+  price_sens_median: 5.0
+  price_sens_sigma: 0.3
+  c_inc: 0.9
+  c_wealth: 0.05
+  res_ratio: 0.9
+  res_decay: 0.05
+  p_ojs: 0.02
+  eta_learn: 0.05
+  eta_decay: 0.005
+  h0_after_training: 0.5
+  retrain:
+    enabled: true            # 消融：关闭再培训摩擦时改 frictionless: true
+    frictionless: false
+    p_consider: 0.1
+    u_trigger: 0.15
+    anxiety_trigger: 0.6
+    horizon_months: 60
+    risk_weight: 2.0
+
+behavior:
+  enabled: true              # 消融：整体关闭情绪对行为的影响
+  n_friends: 10
+  p_local_friend: 0.85
+  loss_aversion: 2.25        # 待 M2 补文献来源
+  ref_wage_speed: 0.05
+  psi_risk: 0.2
+  psi_anxiety: 0.2
+  alpha_vis: 1.0
+  alpha_price: 1.0
+  alpha_threat: 0.5
+  a0: 2.0
+  a_risk: 3.0
+  a_loss: 2.0
+  a_buffer: 1.5
+  a_contagion: 1.5
+  buffer_months: 3.0
+  optimism_beta: [2.0, 5.0]
+  attention_beta: [5.0, 2.0]
+  chi_consume: 0.3
+  chi_reswage: 0.2
+  chi_search: 2.0
+  chi_train: 0.5
+  price_ref_speed: 0.02
+
+channels:
+  word_of_mouth: {enabled: true, p_fact: 0.05, w_emotion: 1.0}
+  mass_media:    {enabled: true, reach: 0.2, p_fact: 0.02, w_emotion: 0.3, amplification: 1.0}
+  internet:      {enabled: false}  # 接口预留，未实现
+
+resistance:                  # 集体抵制，默认关闭
+  enabled: false
+  anxiety_threshold: 0.7
+  share_threshold: 0.3
+  p_event: 0.2
+  decay: 0.9
+  cost_per_level: 0.5
+
+policy:
+  base:
+    tax_wage: 0.0
+    tax_profit: 0.0
+    min_wage: 0.0
+    benefit_replacement: 0.0
+    retrain_stipend: 0.0
+    retrain_fee: 0.0
+    ubi: 0.0
+    investment_tax: {}
+  schedule: []               # 例: [{from_month: 300, set: {benefit_replacement: 0.3}}]

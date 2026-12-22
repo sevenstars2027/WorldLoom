@@ -1,0 +1,125 @@
+"""Perception, beliefs and emotion of individuals.
+
+Individuals never read global truth directly: they see their own wage, their
+friends, their region and the prices they pay. Which occupation feels threatened
+by which technology follows only from technology attributes (theta gaps).
+"""
+from __future__ import annotations
+
+import numpy as np
+
+
+def _sigmoid(x):
+    return 1.0 / (1.0 + np.exp(-x))
+
+
+def regional_tech_share(w) -> np.ndarray:
+    """[region, tech] share of sector capacity using each technology (locally observable)."""
+    F, T = w.firms, w.tech
+    R = w.n_regions
+    cap = np.where(F.alive, F.capital / np.maximum(T.kappa[F.tech], 1e-12), 0.0)
+    m = np.zeros((R, T.n))
+    np.add.at(m, (F.region, F.tech), cap)
+    sec_tot = np.zeros((R, w.n_sectors))
+    for s in range(w.n_sectors):
+        sec_tot[:, s] = m[:, T.sector == s].sum(axis=1)
+    return m / np.maximum(sec_tot[:, T.sector], 1e-12)
+
+
+def update_workers(w) -> None:
+    W, F, T = w.workers, w.firms, w.tech
+    bc, ch = w.cfg["behavior"], w.cfg["channels"]
+    rng = w.rng["perception"]
+    avail = T.available(w.t)
+    wom, media = ch["word_of_mouth"], ch["mass_media"]
+    p_wom = float(wom["p_fact"]) if wom.get("enabled") else 0.0
+    p_media = float(media["p_fact"]) * float(media["reach"]) if media.get("enabled") else 0.0
+
+    # (a) awareness of technologies
+    emp = W.status == 1
+    for k in range(T.n):
+        draw = rng.random(W.n)
+        if not avail[k]:
+            continue
+        n_aware = W.aware[W.friends, k].sum(axis=1)
+        p = 1.0 - (1.0 - p_media) * (1.0 - p_wom) ** n_aware
+        direct = emp & (F.tech[np.maximum(W.employer, 0)] == k)
+        W.aware[:, k] |= direct | (draw < p)
+
+    # (b) perceived technological threat for one's own occupation
+    share = regional_tech_share(w)
+    price_drop = np.maximum(0.0, (w.price_ref - w.price_index) / np.maximum(w.price_ref, 1e-12))
+    gap = T.theta_gap[W.occ]                                  # [n, tech]
+    vis = share[W.region]                                     # [n, tech]
+    signal = float(bc["alpha_vis"]) * vis + float(bc["alpha_price"]) * price_drop[T.sector][None, :]
+    W.threat[:] = np.clip(W.attention * (W.aware * gap * signal).sum(axis=1), 0.0, 1.0)
+
+    # (c) subjective job-loss risk
+    fr_unemp = (W.status[W.friends] == 0).mean(axis=1)
+    layoff = np.where(emp, F.layoff_rate[np.maximum(W.employer, 0)], 0.0)
+    raw = np.clip(fr_unemp + layoff + float(bc["alpha_threat"]) * W.threat, 0.0, 1.0)
+    psi = float(bc["psi_risk"])
+    W.risk_job[:] = (1 - psi) * W.risk_job + psi * raw * (1.0 - W.optimism)
+
+    # (d) wage loss relative to a slowly adapting reference point
+    ref = np.maximum(W.w_ref, 1.0)
+    loss = float(bc["loss_aversion"]) * np.maximum(0.0, (ref - W.income) / ref)
+    loss = np.minimum(loss, float(bc["loss_aversion"]))
+    wr = float(bc["ref_wage_speed"])
+    W.w_ref[:] = np.where(emp, (1 - wr) * W.w_ref + wr * W.wage, W.w_ref)
+
+    # (e) anxiety with social contagion through channels
+    buffer_gap = np.clip(1.0 - W.cash / (float(bc["buffer_months"]) * ref), 0.0, 1.0)
+    contagion = np.zeros(W.n)
+    if wom.get("enabled"):
+        contagion += float(wom["w_emotion"]) * W.anxiety[W.friends].mean(axis=1)
+    if media.get("enabled"):
+        reg_mean = np.bincount(W.region, weights=W.anxiety, minlength=w.n_regions) / np.maximum(
+            1, np.bincount(W.region, minlength=w.n_regions))
+        contagion += (float(media["w_emotion"]) * float(media["reach"]) * float(media["amplification"])
+                      * reg_mean[W.region])
+    x = (float(bc["a_risk"]) * W.risk_job + float(bc["a_loss"]) * loss / float(bc["loss_aversion"])
+         + float(bc["a_buffer"]) * buffer_gap + float(bc["a_contagion"]) * contagion - float(bc["a0"]))
+    pa = float(bc["psi_anxiety"])
+    W.anxiety[:] = (1 - pa) * W.anxiety + pa * _sigmoid(x)
+    prs = float(bc["price_ref_speed"])
+    w.price_ref[:] = (1 - prs) * w.price_ref + prs * w.price_index
+
+
+def update_owners(w) -> None:
+    """Owners learn about technologies through peers and local visibility; sense rivals."""
+    F, T = w.firms, w.tech
+    ch = w.cfg["channels"]
+    fc = w.cfg["firm"]
+    rng = w.rng["perception"]
+    avail = T.available(w.t)
+    wom, media = ch["word_of_mouth"], ch["mass_media"]
+    p_wom = float(wom["p_fact"]) if wom.get("enabled") else 0.0
+    p_media = float(media["p_fact"]) * float(media["reach"]) if media.get("enabled") else 0.0
+    share = regional_tech_share(w)
+    peer_alive = F.alive[F.peers]
+    for k in range(T.n):
+        draw = rng.random(F.n)
+        if not avail[k]:
+            continue
+        n_users = (peer_alive & (F.tech[F.peers] == k)).sum(axis=1)
+        p = 1.0 - (1.0 - p_media) * (1.0 - p_wom) ** n_users * (1.0 - share[F.region, k] * p_wom * 4)
+        F.aware[:, k] |= (draw < p) | (F.alive & (F.tech == k))
+
+    # rival pressure: share of same-sector regional rivals that sell clearly cheaper with another technology
+    F.rival[:] = 0.0
+    alive = np.where(F.alive)[0]
+    sec = T.sector[F.tech[alive]]
+    for r in range(w.n_regions):
+        for s in range(w.n_sectors):
+            grp = alive[(F.region[alive] == r) & (sec == s)]
+            if len(grp) < 2:
+                continue
+            p = F.price[grp]
+            tk = F.tech[grp]
+            cheaper = (p[None, :] < 0.95 * p[:, None]) & (tk[None, :] != tk[:, None])
+            F.rival[grp] = cheaper.sum(axis=1) / (len(grp) - 1)
+    # demand outlook follows own sales trend
+    growth = (F.sales_month - F.sales_ewma) / np.maximum(F.sales_ewma, 1.0)
+    os_ = float(fc["outlook_speed"])
+    F.outlook[:] = np.clip((1 - os_) * F.outlook + os_ * (0.5 + np.clip(growth, -0.5, 0.5)), 0.0, 1.0)
