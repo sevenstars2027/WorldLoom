@@ -1,0 +1,28 @@
+dataset: global_icio_onet_13x8
+version: "1.0"
+created: "2026-12-23"
+scope: "12 major economies (USA, CHN, DEU, JPN, GBR, FRA, IND, KOR, CAN, BRA, AUS, MEX) + Rest of World (ROW) x 8 ISIC Rev.4 sectors = 104 global nodes (100% of world GDP & labor)."
+data_honesty_notice: >
+  National GDP, labor force, 3-broad-sector employment & value-added shares, manufacturing VA,
+  export/import openness, and internet penetration are fetched verbatim from the official World Bank
+  WDI API (2021-2023). Sub-sector intermediate input recipes and bilateral trade blocks follow
+  OECD ICIO / TiVA gravity structure balanced for exact global double-entry IO closure (sum VA == sum FD).
+  O*NET AI task exposures are based on U.S. occupational task profiles (Eloundou et al. 2024); therefore
+  all non-US nodes are explicitly flagged exposure_confidence = "low".
+
+sources:
+  world_bank_wdi_2023:
+    citation: "World Bank (2024). World Development Indicators (WDI) API v2 — NY.GDP.MKTP.CD, SL.TLF.TOTL.IN, SL.{AGR,IND,SRV}.EMPL.ZS, NV.{AGR,IND,IND.MANF,SRV}.TOTL.ZS, NE.{EXP,IMP}.GNFS.ZS, IT.NET.USER.ZS (2021-2023)."
+    used_for: "Exact national GDP, labor force, broad sector structure, trade openness, and internet reach in countries_wdi_2023.csv."
+  oecd_icio_2023:
+    citation: "OECD (2023). OECD Inter-Country Input-Output (ICIO) Tables & Trade in Value Added (TiVA), 2023 Edition (ISIC Rev. 4, https://oe.cd/icio)."
+    used_for: "8-sector ISIC Rev.4 aggregation structure, intermediate-input intensity ratios, and global value-chain linkage architecture."
+  eloundou_2024:
+    citation: "Eloundou, T., Manning, S., Mishkin, P., & Rock, D. (2024). GPTs are GPTs: Labor market impact potential of LLMs. Science, 384(6702): 1306-1308."
+    used_for: "O*NET occupational task exposure baseline (USA high confidence; non-US low confidence)."
+  cazzaniga_2024:
+    citation: "Cazzaniga, M., Jaumotte, F., Li, L., Melina, G., Panton, A. J., Pizzinelli, C., Rockall, E., & Tavares, M. M. (2024). Gen-AI: Artificial Intelligence and the Future of Work. IMF Staff Discussion Note SDN/2024/001."
+    used_for: "Cross-country AE (~60%) vs EM (~40%) vs LIC (~26%) AI exposure & complementarity structural benchmarks."
+  census_btos:
+    citation: "U.S. Census Bureau (2023-2026). Business Trends and Outlook Survey (BTOS) — AI Use Supplement."
+    used_for: "Sectoral adoption leadership of Information and Professional/Technical Services (ICT_FIN)."

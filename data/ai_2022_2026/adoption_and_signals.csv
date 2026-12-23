@@ -1,0 +1,10 @@
+year,btos_us_all_firms,btos_us_ict_prof_firms,worker_genai_weekly_us,worker_genai_daily_us,inference_cost_index,source,notes
+2022.90,,,,,1.000,stanford_hai_2025,"Nov 2022 ChatGPT launch; GPT-3.5-equiv inference cost ~$20.00/1M tokens; BTOS AI module not yet launched"
+2023.75,0.038,0.138,,,,census_btos,"Sep-Oct 2023 initial BTOS AI phrasing: 'used AI in producing goods or services'; Information sector ~13.8%"
+2024.15,0.054,,,,,census_btos,"Early 2024 BTOS biweekly national firm AI use in production"
+2024.50,0.061,,,,,census_btos,"Mid 2024 BTOS national firm AI use in production"
+2024.75,,,0.250,0.095,,bick_blandin_deming_2024,"Aug-Nov 2024 Real-Time Population Survey (NBER WP 32966): 23-27% weekly work use, 9-10% daily work use"
+2024.80,,,,,0.0035,stanford_hai_2025,"Oct 2024 GPT-3.5-equiv inference cost ~$0.07/1M tokens (280x decline since Nov 2022)"
+2025.85,0.175,,,,,census_btos,"Nov 2025 BTOS phrasing broadened to 'used AI in any business function' (~17-18% national firms)"
+2026.50,0.190,0.384,,,,census_btos,"Mid 2026 BTOS (~17-20% all firms; Information ~39.7% and Prof/Sci/Tech Services ~37.0%, avg ~38.4%)"
+2026.85,0.245,,,,,census_btos,"Late 2026 BTOS national business AI usage (~24-25% of U.S. employer businesses)"

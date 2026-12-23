@@ -1,0 +1,45 @@
+# Ex-ante M4 Global Coarse-Grid Configuration: AI Revolution Recent Verification (2022.9 - 2026.9).
+# Pre-registered & frozen at tag v0.5-m4-freeze BEFORE running 2022-2026 verification.
+meta:
+  name: global_ai_2022_2026
+  era: "Global AI Wave — Recent Verification (2022.9–2026.9, 13 Economies × 8 Sectors)"
+  start_year: 2022.9
+  end_year: 2026.9
+  table_path: "data/global_icio_onet/global_icio_13x8.json"
+  obs_dir: "data/ai_2022_2026"
+  frozen_tag: "v0.5-m4-freeze"
+  note: "Ex-ante technology wave anchored on Stanford HAI 2025 & Eloundou et al. 2024; O*NET mapped outside USA flagged low-confidence."
+
+run:
+  months: 48                   # 4 years: Nov 2022 (M1) -> Nov 2026 (M48)
+
+# Technology frontier parameters (shared universal form; self_iter=0 in 2022-2026 baseline; M5 sweeps off/weak/medium/strong)
+tech_wave:
+  available_from: 1
+  g_perf: 0.012                # ~15%/yr frontier capability gain
+  g_cost: 0.065                # Blended API + enterprise software integration cost decline (~55%/yr vs 280x raw token drop)
+  b_learn: 0.08
+  learn_c0: 1.5
+  micro_learn_c0: 4.0e5
+  self_iter: 0.0               # Off in M4 baseline; M5 tests weak(0.15) / medium(0.35) / strong(0.65)
+
+# Universal coarse-grid economic & IO propagation rules (zero economy/sector special cases)
+global_rules:
+  init_unemp_rate: 0.045
+  io_damping: 0.72
+  io_price_passthrough: 0.45
+  demand_price_elast: 0.70
+  trade_competitiveness_elast: 0.65
+  depreciation: 0.005
+  wage_scale_ref_k_usd: 55.0
+  wage_payback_elast: 0.45
+  org_cost_weight: 0.025
+  payback_median: 36.0         # Frozen universal constant from v0.4-micro-realism
+  adopt_slope: 2.4
+  peer_weight: 0.45            # Frozen universal constant from v0.4-micro-realism
+  p_review: 0.024              # Monthly enterprise software review cadence (~3.5 yr avg cycle)
+  adopt_noise: 0.001
+  worker_tool_speed: 0.030     # Individual worker tool adoption speed (zero-capex SaaS vs enterprise integration)
+  fire_cap: 0.04
+  hire_speed: 0.22
+  retrain_rate: 0.12

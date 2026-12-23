@@ -1,0 +1,25 @@
+dataset: ai_2022_2026_recent_verification
+period: "2022.9 - 2026.9 (ChatGPT launch through late 2026)"
+created: "2026-12-23"
+data_honesty_notice: >
+  Every non-empty entry comes from published federal surveys or peer-reviewed/NBER/Stanford reports.
+  Unmeasured quarters and columns are explicitly left blank (NaN); zero interpolated or fabricated points.
+  Note the U.S. Census BTOS methodological break in Nov 2025 (from 'producing goods or services' to
+  'any business function'), which must be considered when interpreting the 2025-2026 level jump.
+
+sources:
+  census_btos:
+    citation: "U.S. Census Bureau (2023-2026). Business Trends and Outlook Survey (BTOS), Artificial Intelligence Supplement."
+    used_for: "U.S. employer firm AI adoption rates (all sectors & Information/Professional Services leaders, 2023-2026)."
+  bick_blandin_deming_2024:
+    citation: "Bick, A., Blandin, A., & Deming, D. J. (2024/2025). The Rapid Adoption of Generative AI. NBER Working Paper 32966 / Federal Reserve Bank of St. Louis."
+    used_for: "U.S. employed worker weekly (23-27%) and daily (9-10%) generative AI adoption at work, and ~1.4% aggregate work-hour time savings."
+  stanford_hai_2025:
+    citation: "Stanford Institute for Human-Centered Artificial Intelligence (2025). AI Index Report 2025."
+    used_for: "280x GPT-3.5-equivalent LLM inference cost drop ($20.00 -> $0.07/1M tokens, Nov 2022-Oct 2024) and enterprise adoption trajectory."
+  brynjolfsson_2025:
+    citation: "Brynjolfsson, E., Chandar, B., & Chen, R. (2025). Canaries in the Coal Mine? Six Facts about the Recent Employment Effects of Artificial Intelligence. Stanford Digital Economy Lab."
+    used_for: "Early labor-market directional check: no mass economy-wide displacement yet, but measurable hiring slowdown (~13-19% relative dip) for entry-level young workers (ages 22-25) in highly AI-exposed cognitive roles."
+  eloundou_2024:
+    citation: "Eloundou, T., Manning, S., Mishkin, P., & Rock, D. (2024). GPTs are GPTs. Science, 384(6702): 1306-1308."
+    used_for: "Task-level O*NET AI exposure priors for Sector A (ICT/Professional/Cognitive) vs Sector B."

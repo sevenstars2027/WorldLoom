@@ -1,0 +1,9 @@
+sector_code,sector_name_en,sector_name_zh,isic_rev4,va_share_within_broad,emp_share_within_broad,onet_exposure_theta,ai_complement_q,ai_kappa,ai_org_months,ai_train_months,ai_entry_skill,io_interm_ratio,tradable_weight,source,notes
+AGR,Agriculture Forestry Fishing,农林渔业,A (01-03),1.00,1.00,0.08,1.05,4.5,18,6,0.22,0.44,0.32,eloundou_2024;cazzaniga_2024,Physical field work; minimal direct LLM task exposure (low-confidence outside USA)
+MIN_UTL,Mining Energy Utilities,采矿能源与公用事业,B D E (05-09 35-39),0.32,0.14,0.18,1.10,6.5,18,6,0.22,0.48,0.45,eloundou_2024;cazzaniga_2024,Capital-intensive physical extraction & grids; moderate back-office & dispatch exposure
+MFG_L,Traditional Manufacturing,轻工消费品制造,C10-C23,0.44,0.52,0.22,1.12,5.5,16,6,0.22,0.64,0.68,eloundou_2024;cazzaniga_2024,Food textiles paper plastics; moderate admin/design exposure & high trade linkage
+MFG_H,High-Tech & Capital Manufacturing,高端装备与电子制造,C24-C33,0.56,0.48,0.34,1.20,7.0,15,8,0.20,0.66,0.88,eloundou_2024;cazzaniga_2024,Electronics machinery vehicles; high R&D/CAD/supply-chain AI exposure & highest GVC tradability
+CON,Construction,建筑业,F (41-43),0.26,0.38,0.12,1.06,4.0,18,5,0.24,0.56,0.05,eloundou_2024;cazzaniga_2024,Mostly physical on-site labor; non-tradable domestically
+TRD_TRN,Trade Transport Hospitality,批发零售物流与餐饮,G H I (45-56),0.34,0.44,0.28,1.15,4.2,12,4,0.25,0.45,0.36,eloundou_2024;cazzaniga_2024,Customer service logistics scheduling & retail pricing exposed to AI agents
+ICT_FIN,ICT Finance & Professional Services,信息软件金融与专业服务,J K M N (58-82),0.34,0.24,0.62,1.30,5.0,9,6,0.20,0.42,0.58,eloundou_2024;cazzaniga_2024;census_btos,Highest O*NET LLM task exposure (code legal finance analytics consulting); BTOS leader
+PUB_OTH,Public Education Health & Other Services,公共教育医疗及其他服务,L O-T (68 84-98),0.32,0.32,0.36,1.18,4.8,18,6,0.22,0.34,0.08,eloundou_2024;cazzaniga_2024,High complementarity in health/education with slower institutional adoption

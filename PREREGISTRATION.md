@@ -83,3 +83,22 @@ Only empirically grounded, era-specific configuration inputs drawn from publishe
   - **US IT (1970–2010, post-hoc)**: Macro **10/10** (`t50=1996.8` vs `1997.1`, `err=0.3y`, `MAE=0.174 < 0.210`) | Micro **7/8 (98.7/100)**.
   - **US Tractors (1910–1960, held-out during v0.4 training)**: Macro **9/10** (`t50=1956.4` vs `1950.9`, `err=5.5y`) | Micro **7/8 (99.0/100)**.
 - **Frozen tag before M4**: `v0.4-micro-realism`.
+
+---
+
+## 5. M4 Pre-Registration: Global Coarse Grid & Frozen-Rule 2022–2026 AI Recent Verification (`v0.5-m4-freeze`)
+
+- **Date**: 2026-12-23
+- **Freeze Tag**: `v0.5-m4-freeze` (tagged **BEFORE** executing `eval/m4_recent_ai.py` on 2022–2026 AI data).
+- **Frozen Micro Engine**: 100% unchanged from `v0.4-micro-realism`; `configs/ai_us_ict_2022_2026.yaml` copies all universal `firm`, `labor`, `households`, `behavior`, and `bank` rules verbatim from `configs/uk_textile_1780_1860.yaml`.
+- **Frozen Global Coarse-Grid Engine**: `core/global_grid.py` (`13 economies × 8 ISIC Rev.4 sectors = 104 nodes`, exact `int64` labor conservation per economy, Leontief IO/trade propagation anchored on official World Bank WDI 2023 + OECD ICIO/TiVA structure + Eloundou et al. 2024 O\*NET task exposures).
+- **Mandatory Confidence Tagging**: All non-US economies carry `exposure_confidence: "low"` because O\*NET task profiles are U.S.-based.
+- **Locked 8 Verification Checks (`eval/m4_recent_ai.py`)**:
+  1. Exact conservation (`0` residual) in both global grid and 8,000-agent micro sandbox.
+  2. Simulated U.S. all-firm AI adoption beats the `no_change` baseline against U.S. Census BTOS (`2023.75–2026.85`, explicitly noting the Nov 2025 BTOS phrasing shift).
+  3. Simulated U.S. all-firm adoption rises monotonically into `[10%, 45%]` by late 2026.
+  4. `USA.ICT_FIN` firm adoption leads U.S. average (`>= 1.5x`) and physical sectors `CON`/`AGR` (`>= 3.0x`).
+  5. U.S. worker tool adoption exceeds active organizational firm integration in late 2024 (Bick, Blandin & Deming 2024).
+  6. Advanced Economies (`AE`) lead Emerging Markets (`EM`) in exposure & adoption (IMF Cazzaniga et al. 2024), with all non-US nodes flagged `low` confidence.
+  7. Early labor-market direction ("Canaries in the Coal Mine", Brynjolfsson et al. 2025): no economy-wide mass unemployment crash (`|Δu| < 4.5pp`), while `ICT_FIN` shows `>= 2x` higher entry hiring squeeze than physical sectors.
+  8. Active cross-border IO/trade spillovers with traceable upstream/downstream source attribution.
