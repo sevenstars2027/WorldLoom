@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from core import load_config, run, save_duckdb
-from core.global_grid import load_global_table, run_global
+from core.global_grid import load_global_config, load_global_table, run_global
 from eval.baselines import mae, no_change_baseline
 from eval.m3_blind_and_ablation import assert_frozen_universal_params
 
@@ -39,7 +39,7 @@ def evaluate_m4_recent_ai(seed: int = 42, save_outputs: bool = True) -> dict:
     ai_micro_cfg = load_config(MICRO_AI_CFG_PATH)
     assert_frozen_universal_params(uk_cfg, ai_micro_cfg, "ai_us_ict_2022_2026")
 
-    global_cfg = load_config(GLOBAL_CFG_PATH)
+    global_cfg = load_global_config(GLOBAL_CFG_PATH)
     table = load_global_table(TABLE_PATH)
     obs = pd.read_csv(OBS_CSV)
 

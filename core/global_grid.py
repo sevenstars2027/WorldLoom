@@ -13,12 +13,22 @@ import json
 from pathlib import Path
 
 import numpy as np
+import yaml
 
-from .config import config_hash, load_config
+from .config import config_hash
 
 
 def _sigmoid(x: np.ndarray) -> np.ndarray:
     return 1.0 / (1.0 + np.exp(-np.clip(x, -30.0, 30.0)))
+
+
+def load_global_config(path: str | Path) -> dict:
+    with open(path, encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
+    for req in ("run", "tech_wave", "global_rules"):
+        if req not in cfg:
+            raise ValueError(f"Global config missing required section: {req}")
+    return cfg
 
 
 def load_global_table(path: str | Path) -> dict:
@@ -419,7 +429,7 @@ def step_global(gw: GlobalWorld) -> dict:
 
 
 def run_global(cfg_or_path, table_or_path, seed: int = 42, months: int | None = None) -> GlobalWorld:
-    cfg = cfg_or_path if isinstance(cfg_or_path, dict) else load_config(cfg_or_path)
+    cfg = cfg_or_path if isinstance(cfg_or_path, dict) else load_global_config(cfg_or_path)
     table = table_or_path if isinstance(table_or_path, dict) else load_global_table(table_or_path)
     gw = GlobalWorld(cfg, table, seed=seed)
     n_m = int(cfg["run"]["months"]) if months is None else int(months)
