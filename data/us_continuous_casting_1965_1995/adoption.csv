@@ -1,0 +1,11 @@
+year,continuous_casting_share,source,notes
+1965,0.010,aisi_iisi;ota_1980,"Early commercial U.S. continuous casting debut (~1% of crude steel)"
+1968,,aisi_iisi,"Intermediate year unrecorded in benchmark table"
+1970,0.038,aisi_iisi;ota_1980,"AISI/IISI U.S. continuously cast share of raw steel production (~3.8%)"
+1975,0.090,aisi_iisi;ota_1980,"AISI/IISI U.S. continuously cast share (~9.0%, lagging Japan ~31%)"
+1978,,aisi_iisi,"Intermediate year unrecorded in benchmark table"
+1980,0.203,aisi_iisi;ota_1980,"AISI/IISI/OTA 1980 U.S. continuous casting share (20.3%)"
+1985,0.439,aisi_iisi;epa_steel,"AISI/IISI mid-1980s integrated & minimill modernization (43.9%)"
+1988,,aisi_iisi,"Intermediate year unrecorded in benchmark table"
+1990,0.721,aisi_iisi;epa_steel,"AISI/WorldSteel U.S. continuous casting share (72.1%)"
+1995,0.958,aisi_iisi;epa_steel,"AISI/EPA/WorldSteel near-complete replacement of ingot casting (95.8%)"

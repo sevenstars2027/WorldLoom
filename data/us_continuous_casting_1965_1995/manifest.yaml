@@ -1,0 +1,16 @@
+dataset: us_continuous_casting_1965_1995
+blind_test: "F (TRUE UNSEEN BLIND TEST — NEVER RUN BEFORE v0.7-blind-freeze)"
+period: "1965-1995"
+unit: "Share (0-1) of U.S. raw (crude) steel tonnage produced via continuous casting"
+missing_policy: "Unobserved intermediate benchmark years left explicitly blank; zero interpolation."
+
+sources:
+  aisi_iisi:
+    citation: "American Iron and Steel Institute (AISI) Annual Statistical Reports & International Iron and Steel Institute (IISI / World Steel Association) Steel Statistical Yearbook (1970-1996)."
+    used_for: "U.S. continuous casting share of crude steel production (1965-1995)."
+  ota_1980:
+    citation: "U.S. Congress, Office of Technology Assessment (1980). Technology and Steel Industry Competitiveness, Chapter 6 (Continuous Casting)."
+    used_for: "Ex-ante engineering yield gains (+10-12%), soaking-pit thermal energy savings (~35-40%), direct labor savings (~35%), and heavy brownfield retrofitting capital."
+  epa_steel:
+    citation: "U.S. Environmental Protection Agency (EPA) / U.S. Department of Energy (DOE) Steel Industry Energy and Technology Profiles (1995-2000)."
+    used_for: "Late-1980s through 1995 saturation benchmarks and ingot-casting phase-out verification."

@@ -140,10 +140,28 @@ def separate(w, idx: np.ndarray, displaced: bool = False) -> None:
     W.hired_via_ref[idx] = False
 
 
+def task_transfer_rate(w, k_from: np.ndarray, k_to: np.ndarray) -> np.ndarray:
+    """Gathmann & Schönberg (2010, JOLE) within-sector task-specific human-capital transferability.
+
+    Skills transfer partially between technologies in the same sector, decaying smoothly with
+    task replacement (`theta`) and required formal training time (`train_months`).
+    Zero transfer across distinct sectors; zero special cases.
+    """
+    T = w.tech
+    tau_train = float(w.cfg["labor"].get("skill_transfer_tau", 0.0))
+    if tau_train <= 0.0:
+        return np.zeros(np.broadcast_shapes(np.shape(k_from), np.shape(k_to)), dtype=np.float64)
+    same_sec = T.sector[k_from] == T.sector[k_to]
+    dist_decay = np.exp(-T.train_months[k_to].astype(np.float64) / tau_train)
+    return np.where(same_sec, np.clip((1.0 - T.theta[k_to]) * dist_decay, 0.0, 1.0), 0.0)
+
+
 def eligible(w, workers_idx: np.ndarray, occ: np.ndarray) -> np.ndarray:
     W, T = w.workers, w.tech
     h_min = float(w.cfg["labor"]["h_min"])
-    return (W.skill[workers_idx, occ] >= h_min) | (T.entry_skill[occ] >= h_min)
+    tau = task_transfer_rate(w, W.occ[workers_idx], occ)
+    trans_sk = tau * W.skill[workers_idx, W.occ[workers_idx]] + (1.0 - tau) * T.entry_skill[occ]
+    return (W.skill[workers_idx, occ] >= h_min) | (T.entry_skill[occ] >= h_min) | (trans_sk >= h_min)
 
 
 def labor_market(w, p_ojs: np.ndarray) -> None:
@@ -246,7 +264,9 @@ def labor_market(w, p_ojs: np.ndarray) -> None:
         app_ref = is_ref[np.arange(len(S)), best][has]
         if len(app_w) == 0:
             continue
-        base_sk = np.maximum(W.skill[app_w, F.tech[app_f]], T.entry_skill[F.tech[app_f]])
+        tau_app = task_transfer_rate(w, W.occ[app_w], F.tech[app_f])
+        trans_app = tau_app * W.skill[app_w, W.occ[app_w]] + (1.0 - tau_app) * T.entry_skill[F.tech[app_f]]
+        base_sk = np.maximum(np.maximum(W.skill[app_w, F.tech[app_f]], T.entry_skill[F.tech[app_f]]), trans_app)
         # Bounded duration scarring (Kroft et al. 2013 QJE: callback drops in first 6-8m, then plateaus ~45%)
         scar_floor = float(lc.get("duration_scar_floor", 0.42))
         scar_mult = np.where(
@@ -300,8 +320,13 @@ def labor_market(w, p_ojs: np.ndarray) -> None:
             W.tenure[sw_w] = 0.0
         if first_job.any():
             W.tenure[hire_w[first_job]] = 0.0
+        tau_hire = task_transfer_rate(w, W.occ[hire_w], new_occ)
+        trans_hire = tau_hire * W.skill[hire_w, W.occ[hire_w]] + (1.0 - tau_hire) * T.entry_skill[new_occ]
         W.switches[hire_w] += switched.astype(np.int64)
-        W.skill[hire_w, new_occ] = np.maximum(W.skill[hire_w, new_occ], np.maximum(T.entry_skill[new_occ], h_min))
+        W.skill[hire_w, new_occ] = np.maximum(
+            W.skill[hire_w, new_occ],
+            np.maximum(trans_hire, np.maximum(T.entry_skill[new_occ], h_min)),
+        )
         W.status[hire_w] = 1
         W.employer[hire_w] = hire_f
         W.occ[hire_w] = new_occ

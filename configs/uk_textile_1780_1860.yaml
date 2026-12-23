@@ -124,6 +124,7 @@ labor:
   disp_skill_loss: 0.25        # Firm-specific human-capital loss on layoff (Topel 1991; JLS 1993)
   wage_skill_elast: 0.52       # Within-firm skill-to-wage elasticity
   upskill_attention_bar: 0.72  # Composite attention/adaptability/youth threshold for OJT upskilling
+  skill_transfer_tau: 4.0      # Gathmann & Schonberg (2010 JOLE) within-sector task-skill transfer decay (months)
 
 households:
   n_shop: 5

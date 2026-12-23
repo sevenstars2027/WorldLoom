@@ -141,10 +141,14 @@ def adopt_and_invest(w, pol: dict) -> None:
         c_now = unit_cost(w, np.array([k]), np.array([F.wage_offer[f]]), np.array([hbar[f]]))[0]
         kept_cap_units = retain * F.capital[f] / w.milli                  # reusable existing plant capital (B-units)
         best, best_pb = -1, np.inf
+        eta = float(w.cfg["households"]["eta_learn"])
         for k2 in range(T.n):
             if k2 == k or T.sector[k2] != s or not avail[k2] or not F.aware[f, k2]:
                 continue
-            c_new = unit_cost(w, np.array([k2]), np.array([occ_w[k2]]), np.array([h_proj[k2]]))[0]
+            tau_k = float(markets.task_transfer_rate(w, np.array([k]), np.array([k2]))[0])
+            h_trans = tau_k * hbar[f] + (1.0 - tau_k) * T.entry_skill[k2]
+            h_eval = max(h_proj[k2], 1.0 - (1.0 - h_trans) * ((1.0 - eta) ** 12))
+            c_new = unit_cost(w, np.array([k2]), np.array([occ_w[k2]]), np.array([h_eval]))[0]
             gain = (c_now - c_new) * qbar
             if gain <= 0:
                 continue
@@ -214,14 +218,21 @@ def adopt_and_invest(w, pol: dict) -> None:
             upskill_bar = float(w.cfg["labor"].get("upskill_attention_bar", 0.78))
             emp = np.where((W.status == 1) & np.isin(W.employer, ids))[0]
             emp_f = W.employer[emp]
+            occ_old = W.occ[emp]
             occ_new = F.tech[emp_f]
-            ok = markets.eligible(w, emp, occ_new)
+            tau_inc = markets.task_transfer_rate(w, occ_old, occ_new)
+            trans_inc = tau_inc * W.skill[emp, occ_old] + (1.0 - tau_inc) * T.entry_skill[occ_new]
+            ok = markets.eligible(w, emp, occ_new) | (trans_inc >= h_min)
             on_job_up = (~ok) & (T.org_months[occ_new] > 0) & (W.attention[emp] >= upskill_bar)
             keep_mask = ok | on_job_up
             keep = emp[keep_mask]
             W.switches[keep] += 1
             W.occ[keep] = F.tech[W.employer[keep]]
-            base_sk = np.where(on_job_up[keep_mask], h_min, T.entry_skill[W.occ[keep]])
+            base_sk = np.where(
+                on_job_up[keep_mask],
+                h_min,
+                np.maximum(T.entry_skill[W.occ[keep]], trans_inc[keep_mask]),
+            )
             W.skill[keep, W.occ[keep]] = np.maximum(W.skill[keep, W.occ[keep]], base_sk)
             markets.separate(w, emp[~keep_mask])
             w.flows["adoptions"] += len(ids)

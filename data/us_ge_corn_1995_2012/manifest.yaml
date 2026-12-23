@@ -1,0 +1,16 @@
+dataset: us_ge_corn_1995_2012
+blind_test: "G (TRUE UNSEEN BLIND TEST — NEVER RUN BEFORE v0.7-blind-freeze)"
+period: "1995-2012"
+unit: "Share (0-1) of U.S. planted corn acreage using Genetically Engineered (All-GE: Bt, HT, stacked) varieties"
+missing_policy: "Unlisted / pre-NASS transition years left explicitly blank; zero interpolation."
+
+sources:
+  usda_ers_nass:
+    citation: "USDA Economic Research Service (ERS), Adoption of Genetically Engineered Crops in the United States (based on NASS June Agricultural Surveys, 2000-2012)."
+    used_for: "Official annual U.S. All-GE corn planted acreage shares (2000-2012)."
+  usda_ers_arms:
+    citation: "USDA Agricultural Resource Management Survey (ARMS) & ERS Historical GE Adoption Tables (1996-1999)."
+    used_for: "Early commercial adoption benchmarks (1996-1998)."
+  fernandez_cornejo:
+    citation: "Fernandez-Cornejo, J., & McBride, W. D. (2000 AER-786; 2002 AER-810); Fernandez-Cornejo, J. et al. (2014 EIB-121), Genetically Engineered Crops in the United States, USDA-ERS."
+    used_for: "Ex-ante agronomic yield-protection, simplified weed/pest management labor savings, and seed-vs-chemical input cost economics."

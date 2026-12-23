@@ -144,3 +144,20 @@ Executed **strictly after** tagging `v0.6-blind-freeze`, with 100% identical uni
   - **IT (Post-Hoc B)**: **9/10** (`t50 = 1994.1` vs `1997.1`, `err = 3.0y`, `MAE = 0.233` vs S-curve `0.210`), Micro **7/8 (97.8)**.
   - **Tractors (Post-Hoc C)**: **8/10** (`t50 = 1954.8` vs `1950.9`, `err = 3.9y`, `MAE = 0.165` vs S-curve `0.114`), Micro **7/8 (97.4)**.
 - **Status**: Paused per §9 blind-test protocol to report transparently to the user before deciding whether to implement Gathmann-Schönberg task-skill transferability + freeze `v0.7-blind-freeze` with new unseen literature blind tests, or proceed to M5.
+
+---
+
+## 7. Task-Specific Human-Capital Transferability & Brand-New Unseen Blind Tests F & G (`v0.7-blind-freeze`)
+
+- **Date**: 2026-12-23 (Approved by User: Option A)
+- **Freeze Tag**: `v0.7-blind-freeze` (tagged **BEFORE** running Blind Test F or Blind Test G even once).
+- **Single Literature-Grounded Universal Mechanism Added (calibrated strictly on UK Textile 1780–1860 + 8 micro laws; zero peeking at F or G, zero retuning on D)**:
+  - `core/markets.py:task_transfer_rate()` & `core/firms.py:adopt_and_invest()`: **Gathmann & Schönberg (2010, *Journal of Labor Economics*, 28(1): 1–49)** within-sector task-specific human-capital transferability:
+    $$\tau(k_{\text{to}}) = (1 - \theta_{k_{\text{to}}}) \cdot \exp\!\left(-\frac{\text{train\_months}_{k_{\text{to}}}}{\tau_{\text{train}}}\right)$$
+    with a single universal e-folding task distance constant **`skill_transfer_tau = 4.0`** months (identical across all 9 micro configs; broad UK plateau `tau ∈ {3.0, 4.0, 5.0}` all passing UK 14/14 & Micro 8/8 100.0).
+  - Automatically produces low transfer (`~3%–15%`) for disruptive high-training machinery revolutions and high transfer (`~68%–78%`) for drop-in compatible innovations (`train_months = 1`, low `theta`) with ZERO era/industry special cases.
+- **Reclassification**: All previously observed scenarios (**Electrification A**, **IT B**, **Tractors C**, **Hybrid Corn D**, **Diesel Locomotives E**, and **2022–2026 AI**) are permanently labeled **POST-HOC / NON-BLIND** under `v0.7-blind-freeze`.
+- **Two Brand-New Truly Unseen Ex-Ante Blind Tests (NEVER RUN BEFORE `v0.7-blind-freeze`)**:
+  1. **True Blind Test F (Heavy-Industry Capital Replacement)**: **US Continuous Casting in Steelmaking (1965–1995)** (`configs/continuous_casting_1965_1995.yaml`, AISI / IISI WorldSteel / U.S. Congress OTA 1980 — heavy brownfield capital `kappa=9.0`, `org_months=18`, `theta=0.35`, `q=1.12`, `m: 0.14→0.08`, `t50 = 1986.1`, evaluated on `pen_out_A_k1`).
+  2. **True Blind Test G (Compatible Low-Training Innovation)**: **US Genetically Engineered (All-GE) Corn (1995–2012)** (`configs/ge_corn_1995_2012.yaml`, USDA-ERS / NASS June Agricultural Surveys / Fernandez-Cornejo — drop-in biotech seed `train_months=1`, `org_months=0`, `theta=0.12`, `q=1.12`, `kappa=1.8`, modern media+internet channels, `t50 = 2004.6`, evaluated on `firm_share_A_k1`).
+- **Anti-Overfitting Robustness Audit**: Simultaneous `±15%` random perturbation of **9 universal parameters** (now including `skill_transfer_tau`) across **5 draws on Blind F** AND **5 draws on Blind G** to prove stability across both industrial-replacement and compatible-innovation basins.

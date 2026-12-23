@@ -109,6 +109,7 @@ labor:
   disp_skill_loss: 0.25
   wage_skill_elast: 0.52
   upskill_attention_bar: 0.72
+  skill_transfer_tau: 4.0
 
 households:
   n_shop: 5
