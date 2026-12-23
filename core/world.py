@@ -76,6 +76,18 @@ def _initialize(w: World) -> None:
     W.cash[:] = (wage0 * float(ini["worker_cash_months"]) * rng.lognormal(0.0, 0.5, W.n)).astype(np.int64)
     W.w_ref[:] = wage0
     W.res_wage[:] = int(wage0 * float(hc["res_ratio"]))
+    # Enriched individual life-cycle & psychological traits (purely generic distributions)
+    W.age[:] = rng.uniform(18.0, 62.0, W.n)
+    dep_lam = 0.20 + 1.55 * np.exp(-((W.age - 38.0) / 11.5) ** 2)
+    W.dependents[:] = np.clip(rng.poisson(dep_lam), 0, 3).astype(np.int64)
+    W.tenure[:] = np.maximum(0.0, (W.age - 18.0) * 12.0 * rng.beta(1.4, 2.6, W.n))
+    pb_ab = bc.get("present_bias_beta", [4.0, 3.5])
+    W.present_bias[:] = np.clip(0.55 + 0.43 * _beta(rng, pb_ab, W.n), 0.55, 0.98)
+    ad_ab = bc.get("adaptability_beta", [3.0, 3.0])
+    W.adaptability[:] = np.clip(0.15 + 0.85 * _beta(rng, ad_ab, W.n), 0.15, 1.0)
+    init_spend = int(round(wage0 * float(hc["c_inc"])))
+    W.habit_cons[:] = float(init_spend)
+    W.last_spend[:] = init_spend
     for k in range(T.n):
         W.aware[:, k] = T.available_from[k] <= 0
 

@@ -1314,22 +1314,35 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       const am = LAYOUT.agents[slot];
       const st = fr.agents[slot];
       const [status, occ, emp, anx, thr, aware, cash, wage, wref, switches] = st;
-      const stLabel = status === 1 ? "在职" : (status === 2 ? "再培训中" : "失业求职");
+      const age = st.length > 10 ? st[10] : null;
+      const deps = st.length > 11 ? st[11] : 0;
+      const tenY = st.length > 12 ? st[12] : 0;
+      const relDep = st.length > 13 ? st[13] : 0;
+      const isRef = st.length > 14 ? st[14] : 0;
+      const stLabel = status === 1 ? (isRef ? "在职 · 社交内推" : "在职 · 公开应聘") : (status === 2 ? "再培训中" : "失业求职");
       const stColor = status === 1 ? "#34d399" : (status === 2 ? "#c084fc" : "#f87171");
       const barCol = anx >= 65 ? "#ef4444" : (anx >= 35 ? "#f59e0b" : "#38bdf8");
+      const rdCol = relDep >= 20 ? "#fb923c" : "#cbd5e1";
       selRing.scale.set(0.85, 0.85, 1);
       inspTitle.textContent = `🧍 工人 #${am.id} (地区 ${am.r})`;
+      const lifeRow = age !== null
+        ? `<div class="insp-row"><span class="insp-k">年龄 / 家庭 / 工龄</span><span class="insp-v">${age}岁 · 抚养${deps}人 · ${tenY}年</span></div>`
+        : "";
+      const traitStr = (am.pb !== undefined)
+        ? `β=${am.pb} · 适应${am.ad} · 乐观${am.opt}`
+        : `乐观 ${am.opt} · 注意力 ${am.att}`;
       inspBody.innerHTML =
-        `<div class="insp-row"><span class="insp-k">就业状态</span><span class="insp-v" style="color:${stColor}">${stLabel}</span></div>` +
+        lifeRow +
+        `<div class="insp-row"><span class="insp-k">就业与渠道</span><span class="insp-v" style="color:${stColor}">${stLabel}</span></div>` +
         `<div class="insp-row"><span class="insp-k">当前职业 / 雇主</span><span class="insp-v">${TECH_KEYS[occ]} ${emp >= 0 ? "· #" + emp : ""}</span></div>` +
-        `<div class="insp-row"><span class="insp-k">个人现金储蓄</span><span class="insp-v">${cash.toFixed(1)}</span></div>` +
+        `<div class="insp-row"><span class="insp-k">现金储蓄</span><span class="insp-v">${cash.toFixed(1)}</span></div>` +
         `<div class="insp-row"><span class="insp-k">月薪 / 参照工资</span><span class="insp-v">${wage.toFixed(1)} / ${wref.toFixed(1)}</span></div>` +
-        `<div class="insp-row"><span class="insp-k">知晓新技术</span><span class="insp-v">${aware ? "已听说 (局部信号)" : "尚未听闻"}</span></div>` +
-        `<div class="insp-row"><span class="insp-k">感知技术威胁</span><span class="insp-v">${thr}%</span></div>` +
+        `<div class="insp-row"><span class="insp-k">同辈相对剥夺</span><span class="insp-v" style="color:${rdCol}">${relDep}% ${relDep >= 20 ? "(低于朋友圈)" : ""}</span></div>` +
+        `<div class="insp-row"><span class="insp-k">知晓 / 技术威胁</span><span class="insp-v">${aware ? "已听说" : "未听闻"} · 威胁 ${thr}%</span></div>` +
         `<div class="insp-row"><span class="insp-k">实时焦虑指数</span><span class="insp-v" style="color:${barCol}">${anx}%</span></div>` +
         `<div class="bar-track"><div class="bar-fill" style="width:${anx}%;background:${barCol}"></div></div>` +
-        `<div class="insp-row" style="margin-top:4px"><span class="insp-k">累计转行 / 性格</span><span class="insp-v">${switches}次 · 乐观${am.opt}</span></div>` +
-        `<div class="insp-hint">个体仅根据自身工资、朋友失业与局部传闻自主产生焦虑、储蓄与再培训决策。</div>`;
+        `<div class="insp-row" style="margin-top:4px"><span class="insp-k">决策画像 (${switches}次转行)</span><span class="insp-v">${traitStr}</span></div>` +
+        `<div class="insp-hint">融合生命周期、当下偏好 β、工龄惯性、同辈比较与朋友内推的纯规则个体。</div>`;
     }
   }
 

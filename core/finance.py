@@ -31,13 +31,31 @@ def pay_wages_and_transfers(w, pol: dict) -> None:
     W, F = w.workers, w.firms
     emp = np.where(W.status == 1)[0]
     hc = np.bincount(W.employer[emp], minlength=F.n)
-    bill = F.wage_offer * hc
+    emp_f = W.employer[emp]
+    w_el = float(w.cfg["labor"].get("wage_skill_elast", 0.0))
+    if len(emp) > 0 and w_el > 0.0:
+        sk_i = np.maximum(W.skill[emp, W.occ[emp]], 0.15)
+        raw_f = np.power(sk_i, w_el)
+        f_sum = np.bincount(emp_f, weights=raw_f, minlength=F.n)
+        f_mean = np.where(hc > 0, f_sum / np.maximum(hc, 1), 1.0)
+        w_mult = np.clip(raw_f / np.maximum(f_mean[emp_f], 0.15), 0.60, 1.40)
+        full = np.maximum(1, np.floor(F.wage_offer[emp_f] * w_mult).astype(np.int64))
+    else:
+        full = F.wage_offer[emp_f].astype(np.int64)
+    bill = np.zeros(F.n, np.int64)
+    if len(emp) > 0:
+        np.add.at(bill, emp_f, full)
     short = np.where(F.alive & (bill > F.cash))[0]
     credit.grant_loans(w, short, bill[short] - F.cash[short])
     F.short_pay[:] = F.alive & (bill > F.cash)
-    emp_f = W.employer[emp]
-    full = F.wage_offer[emp_f]
-    pay = np.where(F.short_pay[emp_f], F.cash[emp_f] // np.maximum(hc[emp_f], 1), full)
+    if len(emp) > 0:
+        pay = np.where(
+            F.short_pay[emp_f],
+            np.floor(full.astype(np.float64) * F.cash[emp_f] / np.maximum(bill[emp_f], 1)).astype(np.int64),
+            full,
+        )
+    else:
+        pay = full
     paid_f = np.zeros(F.n, np.int64)
     np.add.at(paid_f, emp_f, pay)
     F.cash -= paid_f
@@ -127,7 +145,7 @@ def bankruptcy(w) -> None:
         b.default_ewma *= 0.95
         return
     emp = np.where((W.status == 1) & np.isin(W.employer, ids))[0]
-    markets.separate(w, emp)
+    markets.separate(w, emp, displaced=True)
     for s in range(w.n_sectors):
         sel = ids[T.sector[F.tech[ids]] == s]
         w.flows["goods_writeoff"][s] += int(F.inventory[sel].sum())

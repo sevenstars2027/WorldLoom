@@ -111,15 +111,41 @@ def update_workers(w) -> None:
     psi = float(bc["psi_risk"])
     W.risk_job[:] = (1 - psi) * W.risk_job + psi * raw * (1.0 - W.optimism)
 
-    # (d) wage loss relative to a slowly adapting reference point
+    # (d) asymmetric reference-wage adaptation, peer relative deprivation & consumption habit
     ref = np.maximum(W.w_ref, 1.0)
     loss = float(bc["loss_aversion"]) * np.maximum(0.0, (ref - W.income) / ref)
     loss = np.minimum(loss, float(bc["loss_aversion"]))
     wr = float(bc["ref_wage_speed"])
-    W.w_ref[:] = np.where(emp, (1 - wr) * W.w_ref + wr * W.wage, W.w_ref)
+    wr_up = float(bc.get("ref_wage_up", wr * 2.0))
+    wr_dn = float(bc.get("ref_wage_down", wr * 0.45))
+    wr_eff = np.where(W.wage >= W.w_ref, wr_up, wr_dn)
+    W.w_ref[:] = np.where(emp, (1.0 - wr_eff) * W.w_ref + wr_eff * W.wage, W.w_ref)
 
-    # (e) anxiety with social contagion through channels
-    buffer_gap = np.clip(1.0 - W.cash / (float(bc["buffer_months"]) * ref), 0.0, 1.0)
+    # Peer relative deprivation: compare own income to currently employed friends' mean wage
+    fr_emp = W.status[W.friends] == 1
+    fr_cnt = fr_emp.sum(axis=1)
+    fr_w_sum = np.where(fr_emp, W.wage[W.friends].astype(np.float64), 0.0).sum(axis=1)
+    peer_w = np.where(fr_cnt > 0, fr_w_sum / np.maximum(fr_cnt, 1), ref)
+    W.rel_deprivation[:] = np.clip((peer_w - W.income) / np.maximum(peer_w, 1.0), 0.0, 1.0)
+
+    # Consumption habit shortfall & slow habit update
+    hab = np.maximum(W.habit_cons, 1.0)
+    habit_loss = np.clip((hab - W.last_spend) / hab, 0.0, 1.0)
+    hab_spd = float(bc.get("habit_speed", 0.06))
+    W.habit_cons[:] = np.maximum(1.0, (1.0 - hab_spd) * W.habit_cons + hab_spd * W.last_spend)
+
+    # Unemployment duration discouragement / scarring
+    disc_rate = float(bc.get("discourage_rate", 0.07))
+    W.discouraged[:] = np.where(
+        W.status == 0,
+        1.0 - np.exp(-disc_rate * W.unemp_dur),
+        W.discouraged * 0.70,
+    )
+
+    # (e) anxiety with family-scaled cash buffer & social contagion through channels
+    dep_buf = float(bc.get("dep_buffer_weight", 0.35))
+    target_buf = float(bc["buffer_months"]) * (1.0 + dep_buf * W.dependents) * ref
+    buffer_gap = np.clip(1.0 - W.cash / np.maximum(target_buf, 1.0), 0.0, 1.0)
     contagion = np.zeros(W.n)
     if wom.get("enabled"):
         contagion += float(wom["w_emotion"]) * W.anxiety[W.friends].mean(axis=1)
@@ -140,8 +166,14 @@ def update_workers(w) -> None:
         occ_anx = np.where(occ_cnt > 0, occ_sum / np.maximum(occ_cnt, 1), viral_anx)
         feed_anx = echo * occ_anx[W.occ] + (1.0 - echo) * viral_anx
         contagion += np.where(online, w_emo * feed_anx, 0.0)
-    x = (float(bc["a_risk"]) * W.risk_job + float(bc["a_loss"]) * loss / float(bc["loss_aversion"])
-         + float(bc["a_buffer"]) * buffer_gap + float(bc["a_contagion"]) * contagion - float(bc["a0"]))
+    x = (float(bc["a_risk"]) * W.risk_job
+         + float(bc["a_loss"]) * loss / float(bc["loss_aversion"])
+         + float(bc["a_buffer"]) * buffer_gap
+         + float(bc["a_contagion"]) * contagion
+         + float(bc.get("a_rel_dep", 1.1)) * W.rel_deprivation
+         + float(bc.get("a_habit", 0.65)) * habit_loss
+         + float(bc.get("a_discourage", 0.70)) * W.discouraged
+         - float(bc["a0"]))
     pa = float(bc["psi_anxiety"])
     W.anxiety[:] = (1 - pa) * W.anxiety + pa * _sigmoid(x)
     prs = float(bc["price_ref_speed"])

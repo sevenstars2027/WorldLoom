@@ -120,6 +120,8 @@ def _build_layout(w: World, sample_workers: np.ndarray) -> dict:
             "hz": round(float(hz), 2),
             "opt": round(float(W.optimism[wid]), 2),
             "att": round(float(W.attention[wid]), 2),
+            "pb": round(float(W.present_bias[wid]), 2),
+            "ad": round(float(W.adaptability[wid]), 2),
         })
 
     return {
@@ -157,10 +159,12 @@ def _capture_frame(w: World, row: dict, sample_workers: np.ndarray, cap_scale: f
         ])
 
     # Compact sampled agent rows:
-    # [status, occ, employer, anx_pct(0..100), threat_pct(0..100), aware_k1(0/1), cash_cur, wage_cur, wref_cur, switches]
+    # [status, occ, employer, anx_pct, threat_pct, aware_k1, cash_cur, wage_cur, wref_cur, switches,
+    #  age_yr, dependents, tenure_yr, rel_dep_pct, hired_via_ref]
     sw = sample_workers
     anx_i = np.clip(np.round(W.anxiety[sw] * 100.0), 0, 100).astype(int)
     thr_i = np.clip(np.round(W.threat[sw] * 100.0), 0, 100).astype(int)
+    rd_i = np.clip(np.round(W.rel_deprivation[sw] * 100.0), 0, 100).astype(int)
     aw_i = W.aware[sw, k1_idx].astype(int)
     agents_state = [
         [
@@ -174,6 +178,11 @@ def _capture_frame(w: World, row: dict, sample_workers: np.ndarray, cap_scale: f
             round(float(W.wage[wid] / w.cents), 1),
             round(float(W.w_ref[wid] / w.cents), 1),
             int(W.switches[wid]),
+            int(round(float(W.age[wid]))),
+            int(W.dependents[wid]),
+            round(float(max(0.0, W.tenure[wid]) / 12.0), 1),
+            int(rd_i[k]),
+            1 if W.hired_via_ref[wid] else 0,
         ]
         for k, wid in enumerate(sw)
     ]

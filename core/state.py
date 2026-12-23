@@ -32,6 +32,19 @@ class Workers:
         self.anxiety = np.zeros(n)
         self.friends = np.zeros((n, n_friends), np.int64)
         self.switches = np.zeros(n, np.int64)        # number of occupation changes (micro metric)
+        # v0.4 enriched individual traits, life-cycle & behavioral state
+        self.age = np.full(n, 35.0)                  # age in years
+        self.dependents = np.zeros(n, np.int64)      # household dependents (0..3)
+        self.tenure = np.zeros(n)                    # months in current occupation
+        self.present_bias = np.full(n, 0.80)         # quasi-hyperbolic beta in (0.55..0.98)
+        self.adaptability = np.full(n, 0.55)         # individual learning & adaptation plasticity
+        self.habit_cons = np.zeros(n)                # accustomed monthly spending habit (cents)
+        self.last_spend = np.zeros(n, np.int64)      # actual monthly consumption spend (cents)
+        self.rel_deprivation = np.zeros(n)           # peer-comparison relative income gap [0..1]
+        self.discouraged = np.zeros(n)               # unemployment scarring / discouragement [0..1]
+        self.hired_via_ref = np.zeros(n, bool)       # hired via social-network friend referral
+        self.pre_disp_wage = np.zeros(n, np.int64)   # wage prior to involuntary displacement
+        self.displaced = np.zeros(n, bool)           # involuntarily displaced by layoff or firm exit
 
 
 class Owners:

@@ -6,4 +6,5 @@ runs/*.duckdb
 runs/*.duckdb.wal
 runs/*.png
 runs/*.scene.json
+runs/*.json
 *.egg-info/

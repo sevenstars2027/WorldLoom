@@ -51,7 +51,7 @@ Recording a scene via `core.record_scene(cfg, seed, months)` **never touches `Wo
 
 ## Compact Tuple Encodings
 - `frames[i].firms[j]`: `[firm_id, tech_idx, cap_level_pct, ramp_flag(0/1), distress_flag(0/1), headcount, wage_offer_cur, price_cur]`
-- `frames[i].agents[k]`: `[status(0=unemp,1=emp,2=retrain), occ_idx, employer_id(-1 if none), anxiety_pct(0..100), threat_pct(0..100), aware_k1(0/1), cash_cur, wage_cur, w_ref_cur, switches]`
+- `frames[i].agents[k]`: `[status(0=unemp,1=emp,2=retrain), occ_idx, employer_id(-1 if none), anxiety_pct(0..100), threat_pct(0..100), aware_k1(0/1), cash_cur, wage_cur, w_ref_cur, switches, age_yr, dependents, tenure_yr, rel_dep_pct(0..100), hired_via_ref(0/1)]`
 
 ## Coordinate System (Right-Handed Y-Up)
 - Units are meters in a `[-105, +105]` valley centered on the Grand Bank island `(0, 0)`.

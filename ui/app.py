@@ -24,6 +24,7 @@ from core.perception import regional_tech_share
 from eval.baselines import no_change_baseline, simple_s_curve_extrapolation
 from eval.m3_blind_and_ablation import evaluate_blind_scenario
 from eval.metrics_eval import evaluate_uk_textile, load_uk_textile_data
+from eval.micro_realism import evaluate_micro_realism
 from ui.echarts import render_chart
 from ui.sandbox3d import render_3d_sandbox
 
@@ -163,18 +164,20 @@ def _snapshot_at_month(cfg_json: str, seed: int, target_month: int) -> dict:
         w_rows.append({
             "工人ID": int(i),
             "地区": int(W.region[i]),
+            "年龄": int(round(float(W.age[i]))),
+            "抚养": int(W.dependents[i]),
+            "工龄(年)": round(float(max(0.0, W.tenure[i]) / 12.0), 1),
             "职业": T.key[int(W.occ[i])],
             "状态": status_map[int(W.status[i])],
+            "入职渠道": "内推" if W.hired_via_ref[i] else ("公开" if W.status[i] == 1 else "—"),
             "现金": round(float(W.cash[i] / w.cents), 1),
             "当月工资": round(float(W.wage[i] / w.cents), 1),
             "参照工资": round(float(W.w_ref[i] / w.cents), 1),
-            "保留工资": round(float(W.res_wage[i] / w.cents), 1),
-            "朋友失业率(%)": round(100.0 * fr_u, 1),
+            "相对剥夺(%)": round(100.0 * float(W.rel_deprivation[i]), 1),
             "感知威胁": round(float(W.threat[i]), 3),
-            "主观失业风险": round(float(W.risk_job[i]), 3),
             "焦虑": round(float(W.anxiety[i]), 3),
-            "乐观度": round(float(W.optimism[i]), 2),
-            "知晓技术": ", ".join(aware_keys),
+            "当下偏好β": round(float(W.present_bias[i]), 2),
+            "适应力": round(float(W.adaptability[i]), 2),
             "转行次数": int(W.switches[i]),
         })
     return {
@@ -914,7 +917,63 @@ with tabs[2]:
 
 # ---------------------------------------------------------------- TAB 3: Individual & Region Snapshot
 with tabs[3]:
-    st.subheader("时间轴快照：查看个体感知、情绪与地区分化")
+    st.subheader("🧬 真实人类行为拟合评分卡（8 项实证微观定律对照）")
+    if "mpc_q1" in df0.columns:
+        mr = evaluate_micro_realism(df0)
+        if mr["all_passed"]:
+            st.success(
+                f"✅ 全部 {mr['passed_count']} / {mr['total_count']} 项真实人类微观行为定律通过！"
+                f"综合拟真度：**{mr['composite_score']:.1f} / 100** (cfg={primary['cfg_hash']}, seed={primary['seed']})"
+            )
+        else:
+            st.warning(
+                f"⚠️ 通过 {mr['passed_count']} / {mr['total_count']} 项实证定律，"
+                f"综合拟真度：**{mr['composite_score']:.1f} / 100**"
+            )
+        mr_df = pd.DataFrame([
+            {
+                "真实人类行为定律": d["name"],
+                "沙盘模拟表现": d["sim_display"],
+                "实证文献目标区间": d["target_display"],
+                "文献来源": d["source"],
+                "得分": d["score"],
+                "判定": "✅" if d["passed"] else "❌",
+            }
+            for d in mr["dimensions"]
+        ])
+        st.dataframe(mr_df, use_container_width=True, hide_index=True)
+        short_labels = {
+            "mpc_wealth_gradient": "MPC 财富梯度",
+            "precautionary_saving": "焦虑预防性储蓄",
+            "age_mobility_ratio": "年龄转行梯度",
+            "unemployment_duration_dependence": "失业时长瘢痕",
+            "social_network_referral_share": "社交内推占比",
+            "peer_relative_deprivation": "同辈相对剥夺",
+            "tenure_status_quo_inertia": "工龄现状偏差",
+            "displaced_worker_scarring": "裁员瘢痕与再就业",
+        }
+        opt_mr = {
+            "title": {"text": f"8 维个体拟真度总览 ({mr['composite_score']:.1f}/100)", "left": 10, "top": 6, "textStyle": {"fontSize": 13.5}},
+            "tooltip": {"trigger": "axis"},
+            "grid": {"left": 124, "right": 32, "top": 44, "bottom": 28},
+            "xAxis": {"type": "value", "min": 0, "max": 100, "name": "分"},
+            "yAxis": {"type": "category", "data": [short_labels.get(d["key"], d["key"]) for d in reversed(mr["dimensions"])], "axisLabel": {"fontSize": 11}},
+            "series": [{
+                "name": "拟真分",
+                "type": "bar",
+                "barWidth": 15,
+                "data": [
+                    {"value": d["score"], "itemStyle": {"color": "#059669" if d["passed"] else "#EA580C"}}
+                    for d in reversed(mr["dimensions"])
+                ],
+            }],
+        }
+        render_chart(opt_mr, mr_df, f"v0.4 实证微观基准 | cfg={primary['cfg_hash']}, seed={primary['seed']}", "v04_micro_realism.csv", height=290, key="mr_bar")
+    else:
+        st.info("当前加载的旧版 DuckDB 记录缺少 v0.4 微观遥测列，点击左侧「▶ 运行基线」或顶部场景按钮即可生成完整 8 维人类真实度评分。")
+
+    st.divider()
+    st.subheader("时间轴快照：查看个体感知、生命周期画像与地区分化")
     default_m = int(m50) if m50 else min(420, int(df0["month"].max()))
     snap_m = st.slider(
         "选择观察月份（建议选在转型过渡期附近，观察焦虑与威胁感）",

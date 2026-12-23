@@ -113,6 +113,35 @@ def collect(w, residuals: dict[str, int], s_hash: str) -> dict:
     row["retrain_done"] = int(fl["retrain_done"])
     row["total_switches"] = int(W.switches.sum())
     row["hires"] = int(fl["hires"])
+    # v0.4 micro-human realism telemetry (100% directly measured on individual workers)
+    row["hires_referral"] = int(fl["hires_referral"])
+    row["referral_share"] = (fl["hires_referral"] / fl["hires"]) if fl["hires"] > 0 else np.nan
+    row["mpc_q1"] = (fl["spend_q1"] / fl["inc_q1"]) if fl["inc_q1"] > 0 else np.nan
+    row["mpc_q4"] = (fl["spend_q4"] / fl["inc_q4"]) if fl["inc_q4"] > 0 else np.nan
+    row["pool_short_u"] = int(fl["pool_short_u"])
+    row["pool_long_u"] = int(fl["pool_long_u"])
+    row["hires_short_u"] = int(fl["hires_short_u"])
+    row["hires_long_u"] = int(fl["hires_long_u"])
+    row["switches_young"] = int(fl["switches_young"])
+    row["switches_old"] = int(fl["switches_old"])
+    row["pop_young"] = int((W.age < 35.0).sum())
+    row["pop_old"] = int((W.age >= 45.0).sum())
+    row["switches_low_ten"] = int(fl["switches_low_ten"])
+    row["switches_high_ten"] = int(fl["switches_high_ten"])
+    row["pop_low_ten"] = int((W.tenure < 36.0).sum())
+    row["pop_high_ten"] = int((W.tenure >= 96.0).sum())
+    row["disp_reemp_count"] = int(fl["disp_reemp_count"])
+    row["disp_wage_ratio_sum"] = float(fl["disp_wage_ratio_sum"])
+    row["mean_rel_dep"] = float(W.rel_deprivation.mean())
+    row["mean_age"] = float(W.age.mean())
+    below_peer = emp & (W.rel_deprivation > 0.08)
+    above_peer = emp & (W.rel_deprivation <= 0.0)
+    row["anx_below_peer"] = float(W.anxiety[below_peer].mean()) if below_peer.any() else np.nan
+    row["anx_above_peer"] = float(W.anxiety[above_peer].mean()) if above_peer.any() else np.nan
+    from . import households as _hh
+    p_ojs_cur = _hh.search_prob(w)
+    row["ojs_below_peer"] = float(p_ojs_cur[below_peer].mean()) if below_peer.any() else np.nan
+    row["ojs_above_peer"] = float(p_ojs_cur[above_peer].mean()) if above_peer.any() else np.nan
 
     for k in ("res_money", "res_loans", "res_goods_max", "res_capital", "res_labor"):
         row[k] = int(residuals[k])

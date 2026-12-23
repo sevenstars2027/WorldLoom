@@ -69,3 +69,17 @@ Only empirically grounded, era-specific configuration inputs drawn from publishe
 - **Scenario**: **US Agricultural Mechanization — Tractors (1910–1960)** (`configs/tractors_1910_1960.yaml`, data `data/us_tractors_1910_1960/adoption.csv`, USDA Census of Agriculture / Olmstead & Rhode 2001 / Manuelli & Seshadri 2014).
 - **Status at tag `v0.3-m3-posthoc-freeze`**: **NEVER RUN BEFORE FREEZE**. Evaluated strictly once against the unchanged `eval/criteria.yaml` (`v0.2-frozen`) on seeds `[42, 43, 44, 45, 46]`, using `firm_share_A_k1` vs `farms_with_tractors_share` (`t50_obs ≈ 1950.9`).
 - **Next True Out-of-Sample Check**: M4 Recent AI Verification (2022–2026).
+
+### 4.4 Individual Behavioral Realism Upgrade & Coefficient Training (`v0.4-micro-realism`, 2026-12-23)
+- **Motivation**: User requested enriching individual decision coefficients and training them against real-world human empirical laws so individual agents closely match real-world human behavior.
+- **Pure rule-based additions to `core/`** (zero era/country/industry special cases, exact `int64` conservation `0`, bit-exact determinism):
+  1. **Life-cycle & family heterogeneity** (`core/state.py`, `core/world.py`, `core/households.py`): individual `age`, `dependents`, `tenure`, `present_bias` ($\beta \sim 0.78$, Laibson 1997), `adaptability`, generational aging & retirement replacement with exact family cash inheritance.
+  2. **Buffer-stock consumption & subsistence floor** (`core/households.py`): necessity floor scaling with dependents, wealth-dependent marginal propensity to consume (Carroll et al. 2017; Kaplan et al. 2014), and consumption habit persistence (Campbell & Cochrane 1999).
+  3. **Psychological & social realism** (`core/perception.py`, `core/households.py`, `core/markets.py`, `core/finance.py`): asymmetric upward/downward reference-wage adaptation (Bewley 1999), peer relative deprivation (Card et al. 2012), social-network job referrals (Ioannides & Datcher Loury 2004), Mortensen-Pissarides screening latency & bounded unemployment duration scarring (Kroft et al. 2013 QJE), tenure status-quo inertia & friend social-proof retraining (Topel 1991; Samuelson & Zeckhauser 1988), and within-firm skill-weighted wages with displacement human-capital scarring (Jacobson-LaLonde-Sullivan 1993).
+- **Training protocol (`eval/train_behavioral.py`)**: Multi-stage optimization over literature-bounded universal parameters strictly on UK Textile (1780–1860) + 8 published micro-behavioral benchmarks (`data/micro_benchmarks/benchmarks.yaml`), holding US Tractors (1910–1960) strictly out of training. All universal parameters (`firm`, `labor`, `households`, `behavior`, `bank` rules) remain 100% identical across all 4 historical configs.
+- **4-Era Verification Summary (`seed=42`, exact conservation `0` everywhere)**:
+  - **UK Textile (1780–1860)**: Macro **14/14** (`out50=1837.1`, `cap50=1844.4`, `MAE=0.071/0.059`) | Micro **8/8 (100.0/100)**.
+  - **US Electrification (1880–1940, post-hoc)**: Macro **10/10** (`t50=1915.3` vs `1917.9`, `err=2.7y`, `MAE=0.088 < 0.138`) | Micro **8/8 (100.0/100)**.
+  - **US IT (1970–2010, post-hoc)**: Macro **10/10** (`t50=1996.8` vs `1997.1`, `err=0.3y`, `MAE=0.174 < 0.210`) | Micro **7/8 (98.7/100)**.
+  - **US Tractors (1910–1960, held-out during v0.4 training)**: Macro **9/10** (`t50=1956.4` vs `1950.9`, `err=5.5y`) | Micro **7/8 (99.0/100)**.
+- **Frozen tag before M4**: `v0.4-micro-realism`.

@@ -26,6 +26,17 @@ def _reset_flows(w: World) -> dict:
         "entries": 0,
         "exits": 0,
         "hires": 0,
+        "hires_referral": 0,
+        "pool_short_u": 0,
+        "pool_long_u": 0,
+        "hires_short_u": 0,
+        "hires_long_u": 0,
+        "switches_young": 0,
+        "switches_old": 0,
+        "switches_low_ten": 0,
+        "switches_high_ten": 0,
+        "disp_reemp_count": 0,
+        "disp_wage_ratio_sum": 0.0,
         "retrain_starts": 0,
         "retrain_done": 0,
         "worker_spend": 0,
@@ -34,6 +45,10 @@ def _reset_flows(w: World) -> dict:
         "inc_hi_anx": 0,
         "spend_lo_anx": 0,
         "inc_lo_anx": 0,
+        "spend_q1": 0,
+        "inc_q1": 0,
+        "spend_q4": 0,
+        "inc_q4": 0,
     }
 
 

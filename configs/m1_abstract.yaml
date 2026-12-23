@@ -93,6 +93,19 @@ labor:
   mobility: 0.15             # 跨地区求职被接受的概率
   ojs_premium: 0.05
   h_min: 0.2
+  n_referral_cand: 2
+  p_referral: 0.14
+  referral_bonus: 0.08
+  p_interview: 0.64
+  duration_scar: 0.06
+  duration_scar_floor: 0.52
+  discourage_search_drag: 0.20
+  dep_mobility_drag: 0.38
+  anx_mobility_push: 0.45
+  age_switch_premium: 0.07
+  disp_skill_loss: 0.25
+  wage_skill_elast: 0.52
+  upskill_attention_bar: 0.72
 
 households:
   n_shop: 5
@@ -102,6 +115,14 @@ households:
   price_sens_sigma: 0.3
   c_inc: 0.9
   c_wealth: 0.05
+  subsistence_ratio: 0.30
+  subs_dep_weight: 0.15
+  mpc_wealth_slope: 0.32
+  mpc_min: 0.54
+  mpc_poor_cap: 0.96
+  cw_wealth_taper: 0.12
+  demographics_enabled: true
+  retire_age: 65.0
   res_ratio: 0.9
   res_decay: 0.05
   p_ojs: 0.02
@@ -114,31 +135,47 @@ households:
     p_consider: 0.1
     u_trigger: 0.15
     anxiety_trigger: 0.6
+    rel_dep_trigger: 0.25
+    local_belief_weight: 0.65
     horizon_months: 60
     risk_weight: 2.0
+    tenure_cost: 0.65
+    social_proof_weight: 1.20
 
 behavior:
   enabled: true              # 消融：整体关闭情绪对行为的影响
   n_friends: 10
   p_local_friend: 0.85
-  loss_aversion: 2.25        # 待 M2 补文献来源
+  loss_aversion: 2.25        # Tversky & Kahneman (1992)
+  present_bias_beta: [4.0, 3.5]
+  adaptability_beta: [3.0, 3.0]
   ref_wage_speed: 0.05
+  ref_wage_up: 0.08
+  ref_wage_down: 0.018
+  habit_speed: 0.06
+  dep_buffer_weight: 0.35
+  discourage_rate: 0.07
   psi_risk: 0.2
   psi_anxiety: 0.2
   alpha_vis: 1.0
   alpha_price: 1.0
   alpha_threat: 0.5
-  a0: 2.0
+  a0: 2.1
   a_risk: 3.0
   a_loss: 2.0
   a_buffer: 1.5
   a_contagion: 1.5
+  a_rel_dep: 1.25
+  a_habit: 0.65
+  a_discourage: 0.75
   buffer_months: 3.0
   optimism_beta: [2.0, 5.0]
   attention_beta: [5.0, 2.0]
-  chi_consume: 0.3
+  chi_consume: 0.35
   chi_reswage: 0.2
   chi_search: 2.0
+  chi_rel_search: 1.8
+  tenure_ojs_drag: 0.40
   chi_train: 0.5
   price_ref_speed: 0.02
 
