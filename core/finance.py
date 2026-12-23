@@ -210,7 +210,7 @@ def entry(w, pol: dict) -> None:
         options = [k for k in range(T.n) if T.sector[k] == s and avail[k] and F.aware[o, k]]
         if not options:
             continue
-        costs = [unit_cost(w, np.array([k]), np.array([occ_w[k]]), np.array([h_proj[k]]))[0] for k in options]
+        costs = [unit_cost(w, np.array([k]), np.array([occ_w[k]]), np.array([h_proj[k]]), np.array([o]))[0] for k in options]
         k = options[int(np.argmin(costs))]
         size = max(med_size[s] * 0.5, w.milli * 2.0)
         budget = int(p_cap * T.kappa[k] * size * (1 + float(fc["inv_target"])) / w.milli)
@@ -242,6 +242,6 @@ def entry(w, pol: dict) -> None:
         units = _finance_and_buy(w, ids_a, np.array(budgets, np.int64), tx, np.array(extra))
         np.add.at(T.cum_install, F.tech[ids_a], units / np.maximum(T.kappa[F.tech[ids_a]], 1e-12))
         _, hc, hbar = firm_skill(w)
-        c = unit_cost(w, F.tech[ids_a], F.wage_offer[ids_a].astype(float), hbar[ids_a])
+        c = unit_cost(w, F.tech[ids_a], F.wage_offer[ids_a].astype(float), hbar[ids_a], ids_a)
         F.price[ids_a] = np.maximum(1, np.round((1 + F.markup[ids_a]) * c)).astype(np.int64)
         update_price_index(w)

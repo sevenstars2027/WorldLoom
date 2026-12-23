@@ -1,0 +1,16 @@
+dataset: us_cotton_harvester_1948_1970
+blind_test: "I (TRUE UNSEEN BLIND TEST — NEVER RUN BEFORE v0.8-blind-freeze)"
+period: "1948-1970"
+unit: "Share (0-1) of U.S. cotton crop harvested mechanically (spindle pickers & strippers)"
+missing_policy: "Intermediate unrecorded years left explicitly blank; zero interpolation."
+
+sources:
+  usda_cotton:
+    citation: "U.S. Department of Agriculture (USDA), Statistics on Cotton and Related Data & Economic Research Service (ERS) Statistical Bulletins (1949-1971)."
+    used_for: "Official national percentage of U.S. cotton crop mechanically harvested (1949, 1950, 1955, 1960, 1965, 1970)."
+  whatley_1985:
+    citation: "Whatley, W. C. (1985). A History of Mechanization in the Cotton South: The Institutional Hypothesis. Quarterly Journal of Economics, 100(4): 1191-1215."
+    used_for: "Labor-saving magnitude (~70% harvest labor replacement), spindle-picker capital costs, and regional plantation-to-small-farm adoption heterogeneity."
+  heinicke_grove_2008:
+    citation: "Heinicke, C., & Grove, W. A. (2008). Machinery Has Completely Taken Over: The Diffusion of the Mechanical Cotton Picker, 1949-1964. Journal of Interdisciplinary History, 39(1): 65-96."
+    used_for: "Post-war mechanical cotton harvester diffusion trajectory, defoliant/fuel intermediate inputs, and rural labor displacement."

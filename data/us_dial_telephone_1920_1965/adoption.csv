@@ -1,0 +1,11 @@
+year,dial_telephone_share,source,notes
+1920,0.019,att_hsus;feigenbaum_gross_2024,"~1.9% of Bell System telephones on automatic dial service at rollout start"
+1923,0.027,att_hsus;feigenbaum_gross_2024,"2.7% Bell System dial share (early metropolitan conversions)"
+1925,,att_hsus,"Intermediate benchmark year left blank"
+1929,0.319,att_hsus;feigenbaum_gross_2024,"31.9% Bell System dial share at pre-Depression peak"
+1935,,att_hsus,"Intermediate Depression-era year left blank"
+1940,0.597,att_hsus;feigenbaum_gross_2024,"59.7% Bell System dial share prior to WWII copper restrictions"
+1945,,att_hsus,"WWII War Production Board freeze year left blank"
+1950,0.755,att_hsus;fcc_stats,"75.5% Bell System dial share during post-war rural/suburban rollout"
+1955,,att_hsus,"Intermediate benchmark year left blank"
+1960,0.970,att_hsus;fcc_stats,"97.0% Bell System dial share approaching universal automation"

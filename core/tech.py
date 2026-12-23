@@ -30,8 +30,8 @@ class TechTable:
         self.entry_skill = col("entry_skill")
         self.available_from = np.array([int(t["available_from"]) for t in techs], np.int64)
 
-        ell_base = np.array([float(cfg["sectors"][self.sector_names[s]]["labor_per_unit"]) for s in self.sector])
-        self.ell0 = ell_base * (1.0 - self.theta) / self.q
+        self.ell_base = np.array([float(cfg["sectors"][self.sector_names[s]]["labor_per_unit"]) for s in self.sector])
+        self.ell0 = self.ell_base * (1.0 - self.theta) / self.q
         self.ell = self.ell0.copy()
         self.kappa = self.kappa0.copy()
         self.perf_index = np.ones(self.n)

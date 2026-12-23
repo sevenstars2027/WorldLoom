@@ -1,0 +1,11 @@
+year,cotton_mech_harvest_share,source,notes
+1948,,usda_cotton,"Commercial International Harvester spindle-picker debut year (official USDA national series begins 1949)"
+1949,0.06,usda_cotton;heinicke_grove_2008,"6% of U.S. cotton crop mechanically harvested (first official USDA national figure)"
+1950,0.08,usda_cotton;whatley_1985,"8% of U.S. cotton crop mechanically harvested"
+1952,,usda_cotton,"Intermediate benchmark year left blank"
+1955,0.23,usda_cotton;heinicke_grove_2008,"23% mechanically harvested (rapid West & Mississippi Delta expansion)"
+1958,,usda_cotton,"Intermediate benchmark year left blank"
+1960,0.51,usda_cotton;whatley_1985,"51% mechanically harvested — crosses 50% majority threshold"
+1962,,usda_cotton,"Intermediate benchmark year left blank"
+1965,0.85,usda_cotton;heinicke_grove_2008,"85% mechanically harvested across U.S. Cotton Belt"
+1970,0.98,usda_cotton;whatley_1985,"98% mechanically harvested — hand-picking virtually extinct nationwide"

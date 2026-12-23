@@ -68,13 +68,31 @@ def firm_skill(w):
     return eff, hc, hbar
 
 
-def unit_cost(w, tech: np.ndarray, wage: np.ndarray, hbar: np.ndarray) -> np.ndarray:
+def firm_ell(w, firm_ids: np.ndarray, tech: np.ndarray) -> np.ndarray:
+    """Suri (2011, Econometrica) firm-specific comparative-advantage realization of productivity gain.
+
+    When a technology offers positive productivity gain G = ell_base / ell > 1, firm f realizes
+    eff_gain = 1 + tech_compat[f, tech] * (G - 1). Zero effect on baseline or zero-gain technologies.
+    """
+    T, F = w.tech, w.firms
+    ell_t = T.ell[tech]
+    ell_b = T.ell_base[tech]
+    gain = np.maximum(0.0, ell_b / np.maximum(ell_t, 1e-12) - 1.0)
+    z = F.tech_compat[firm_ids, tech]
+    eff_g = 1.0 + z * gain
+    return np.where(gain > 0.0, ell_b / np.maximum(eff_g, 1e-12), ell_t)
+
+
+def unit_cost(
+    w, tech: np.ndarray, wage: np.ndarray, hbar: np.ndarray, firm_ids: np.ndarray | None = None
+) -> np.ndarray:
     """Cents per unit of output at full utilisation."""
     T = w.tech
     r_dep = float(w.cfg["bank"]["r_loan"]) + float(w.cfg["firm"]["depreciation"])
     p_cap = w.price_index[w.cap_sector]
     p_int = w.price_index[w.int_sector]
-    return wage * T.ell[tech] / hbar + p_int * T.m[tech] + r_dep * p_cap * T.kappa[tech]
+    ell_v = firm_ell(w, firm_ids, tech) if firm_ids is not None else T.ell[tech]
+    return wage * ell_v / hbar + p_int * T.m[tech] + r_dep * p_cap * T.kappa[tech]
 
 
 def capacity(w) -> np.ndarray:
@@ -138,7 +156,7 @@ def adopt_and_invest(w, pol: dict) -> None:
         k = F.tech[f]
         s = T.sector[k]
         qbar = max(F.sales_ewma[f] * (1 + inv_t), 1.0) / w.milli          # units / month
-        c_now = unit_cost(w, np.array([k]), np.array([F.wage_offer[f]]), np.array([hbar[f]]))[0]
+        c_now = unit_cost(w, np.array([k]), np.array([F.wage_offer[f]]), np.array([hbar[f]]), np.array([f]))[0]
         kept_cap_units = retain * F.capital[f] / w.milli                  # reusable existing plant capital (B-units)
         best, best_pb = -1, np.inf
         eta = float(w.cfg["households"]["eta_learn"])
@@ -148,7 +166,7 @@ def adopt_and_invest(w, pol: dict) -> None:
             tau_k = float(markets.task_transfer_rate(w, np.array([k]), np.array([k2]))[0])
             h_trans = tau_k * hbar[f] + (1.0 - tau_k) * T.entry_skill[k2]
             h_eval = max(h_proj[k2], 1.0 - (1.0 - h_trans) * ((1.0 - eta) ** 12))
-            c_new = unit_cost(w, np.array([k2]), np.array([occ_w[k2]]), np.array([h_eval]))[0]
+            c_new = unit_cost(w, np.array([k2]), np.array([occ_w[k2]]), np.array([h_eval]), np.array([f]))[0]
             gain = (c_now - c_new) * qbar
             if gain <= 0:
                 continue
@@ -264,14 +282,16 @@ def plan(w, pol: dict) -> None:
     target = F.sales_ewma * (1 + inv_t)
     q = np.clip(target - F.inventory, 0.0, cap)
     F.q_plan[:] = np.where(F.alive, np.floor(q), 0).astype(np.int64)
-    F.l_plan[:] = np.where(F.alive, np.ceil(F.q_plan * T.ell[F.tech] / (w.milli * hbar)), 0).astype(np.int64)
+    all_f = np.arange(F.n)
+    ell_f = firm_ell(w, all_f, F.tech)
+    F.l_plan[:] = np.where(F.alive, np.ceil(F.q_plan * ell_f / (w.milli * hbar)), 0).astype(np.int64)
     # markup reacts to inventory pressure
     inv_ratio = F.inventory / np.maximum(F.sales_ewma, 1.0)
     step = float(fc["markup_step"])
     F.markup[:] = np.clip(F.markup + np.where(inv_ratio < 0.5 * inv_t, step, 0.0)
                           - np.where(inv_ratio > 1.5 * inv_t, step, 0.0),
                           float(fc["markup_min"]), float(fc["markup_max"]))
-    c = unit_cost(w, F.tech, F.wage_offer.astype(float), hbar)
+    c = unit_cost(w, F.tech, F.wage_offer.astype(float), hbar, all_f)
     F.price[:] = np.where(F.alive, np.maximum(1, np.round((1 + F.markup) * c)), 0).astype(np.int64)
     update_price_index(w)
 
@@ -309,7 +329,8 @@ def produce(w) -> None:
         credit.grant_loans(w, ids[short > 0], short[short > 0])
         units = markets.firms_buy(w, ids, budgets, w.int_sector, "intermediate")
         F.input_stock[ids] += units
-    labour_cap = eff * w.milli / T.ell[F.tech]
+    ell_f = firm_ell(w, np.arange(F.n), F.tech)
+    labour_cap = eff * w.milli / ell_f
     input_cap = np.where(m > 0, F.input_stock / np.maximum(m, 1e-12), np.inf)
     q = np.minimum.reduce([F.q_plan.astype(float), labour_cap, cap, input_cap])
     q = np.where(F.alive, np.floor(np.maximum(q, 0.0)), 0).astype(np.int64)

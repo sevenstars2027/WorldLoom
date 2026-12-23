@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
     "us_diesel_locomotives_1935_1960",
     "us_continuous_casting_1965_1995",
     "us_ge_corn_1995_2012",
+    "us_dial_telephone_1920_1965",
+    "us_cotton_harvester_1948_1970",
 ])
 def test_m3_blind_data_provenance(dirname):
     d = ROOT / "data" / dirname
@@ -46,6 +48,8 @@ def test_m3_frozen_universal_parameters_identical():
         "diesel_locomotives_1935_1960",
         "continuous_casting_1965_1995",
         "ge_corn_1995_2012",
+        "dial_telephone_1920_1965",
+        "cotton_harvester_1948_1970",
         "ai_us_ict_2022_2026",
     ):
         assert_frozen_universal_params(uk, load_config(ROOT / "configs" / f"{fname}.yaml"), fname)

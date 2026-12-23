@@ -115,6 +115,13 @@ def _initialize(w: World) -> None:
     F.peers[:] = rng.integers(0, F.n, F.peers.shape)
     for k in range(T.n):
         F.aware[:, k] = T.available_from[k] <= 0
+    # Suri (2011, Econometrica) / David (1969): heterogeneous firm-specific comparative advantage
+    fit_sigma = float(fc.get("firm_return_sigma", 0.0))
+    F.tech_compat[:] = 1.0
+    if fit_sigma > 0.0:
+        for k in range(T.n):
+            if T.available_from[k] > 0:
+                F.tech_compat[:, k] = np.clip(rng.lognormal(0.0, fit_sigma, F.n), 0.25, 2.50)
 
     slot = 0
     for key, count in ini["firms"].items():

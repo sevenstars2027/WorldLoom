@@ -274,7 +274,10 @@ def labor_market(w, p_ojs: np.ndarray) -> None:
             np.maximum(scar_floor, 1.0 / (1.0 + scar_rate * W.unemp_dur[app_w])),
             1.0,
         )
+        scr_noise = float(lc.get("screen_noise", 0.0))
         eff_sk = base_sk * scar_mult + np.where(app_ref, ref_bonus, 0.0)
+        if scr_noise > 0.0:
+            eff_sk = eff_sk + rng.normal(0.0, scr_noise, len(app_w))
         rank = _rank_within(app_f, -eff_sk)
         acc = rank < V[app_f]
         if p_interview < 1.0:

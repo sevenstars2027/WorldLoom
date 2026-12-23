@@ -1,0 +1,16 @@
+dataset: us_dial_telephone_1920_1965
+blind_test: "H (TRUE UNSEEN BLIND TEST — NEVER RUN BEFORE v0.8-blind-freeze)"
+period: "1920-1965"
+unit: "Share (0-1) of U.S. Bell System telephones operated by mechanical automatic dial switching"
+missing_policy: "Intermediate unrecorded years left explicitly blank; zero interpolation."
+
+sources:
+  feigenbaum_gross_2024:
+    citation: "Feigenbaum, J., & Gross, D. P. (2024). Answering the Call of Automation: How the Labor Market Adjusted to Mechanizing Telephone Operation. Quarterly Journal of Economics, 139(3): 1879-1939."
+    used_for: "Bell System dial switching diffusion (1920-1960), 50-80% operator labor displacement, heavy central-office capital, and incumbent labor-market adjustment."
+  att_hsus:
+    citation: "AT&T Archives (Bell System Distributions of Company Telephones) & U.S. Census Bureau, Historical Statistics of the United States, Chapter R (Communications)."
+    used_for: "Historical Bell System percentage of telephones on automatic dial service (1920, 1923, 1929, 1940, 1950, 1960)."
+  fcc_stats:
+    citation: "Federal Communications Commission (FCC), Statistics of Communications Common Carriers (1940-1965)."
+    used_for: "Post-war dial switching saturation verification and exchange modernization capital benchmarks."

@@ -75,9 +75,10 @@ firm:
   fire_cap: 0.08
   ramp_eff: 0.55
   p_review: 0.010              # [CALIBRATED] review frequency (~8 yr baseline cycle)
-  rival_review_boost: 0.8      # Mansfield (1961) competitive-threat alertness on review hazard
-  peer_review_boost: 1.0       # Mansfield (1961) peer-imitation alertness on review hazard
+  rival_review_boost: 0.5      # [CALIBRATED] Mansfield (1961) competitive-threat alertness on review hazard
+  peer_review_boost: 0.6       # [CALIBRATED] Mansfield (1961) peer-imitation alertness on review hazard
   p_review_max: 0.06           # Upper cap on monthly review frequency
+  firm_return_sigma: 0.40      # [CALIBRATED] Suri (2011 Econometrica) / David (1969) firm comparative-advantage dispersion
   payback_median: 36.0         # [CALIBRATED] median acceptable payback (months)
   payback_sigma: 1.15          # [CALIBRATED] firm heterogeneity in risk/horizon
   peer_weight: 0.45            # [CALIBRATED] peer imitation weight (ablated in M3)
@@ -125,6 +126,7 @@ labor:
   wage_skill_elast: 0.52       # Within-firm skill-to-wage elasticity
   upskill_attention_bar: 0.72  # Composite attention/adaptability/youth threshold for OJT upskilling
   skill_transfer_tau: 4.0      # Gathmann & Schonberg (2010 JOLE) within-sector task-skill transfer decay (months)
+  screen_noise: 0.12           # Jovanovic (1979 JPE) / Kroft et al. (2013 QJE) imperfect resume-screening noise
 
 households:
   n_shop: 5

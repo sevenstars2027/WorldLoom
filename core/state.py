@@ -94,6 +94,7 @@ class Firms:
         self.short_pay = np.zeros(n, bool)
         self.peers = np.zeros((n, n_peer), np.int64)
         self.aware = np.zeros((n, n_tech), bool)
+        self.tech_compat = np.ones((n, n_tech), dtype=np.float64)
         self.outlook = np.full(n, 0.5)
         self.rival = np.zeros(n)
 

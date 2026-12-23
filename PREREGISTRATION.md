@@ -186,3 +186,18 @@ Executed **strictly after** tagging `v0.7-blind-freeze`, with **100% identical u
   - **Tractors C**: **8/10** (`t50 = 1955.9` vs `1950.9`, `err = 5.0y`), Micro **7/8 (97.3)**.
   - **Hybrid Corn D**: **10/10** (`t50 = 1943.3` vs `1943.2`, `err = 0.1y`, `MAE = 0.060 < 0.133`), Micro **8/8 (100.0)**.
   - **Diesel Rail E**: **9/10** (`t50 = 1952.6` vs `1952.0`, `err = 0.6y`), Micro **8/8 (100.0)**.
+
+---
+
+## 8. Firm Comparative-Advantage Heterogeneity, Noisy Employer Screening & Brand-New Unseen Blind Tests H & I (`v0.8-blind-freeze`)
+
+- **Date**: 2026-12-23 (Requested by User: one more self-update training round before M5)
+- **Freeze Tag**: `v0.8-blind-freeze` (tagged **BEFORE** running Blind Test H or Blind Test I even once).
+- **Two Literature-Grounded Universal Mechanisms Added (calibrated strictly on UK Textile 1780–1860 across 3 independent seeds `42/43/44` — all 3 passing UK 14/14 & Micro 8/8 100.0; ZERO peeking at H or I)**:
+  1. `core/state.py`, `core/world.py`, `core/firms.py`, `core/finance.py`: **Suri (2011, *Econometrica*) / David (1969) / Davies (1979) firm-specific comparative-advantage technology suitability** (`F.tech_compat[f, k] ~ LogNormal(0, firm_return_sigma)`, median `1.0`, `firm_return_sigma = 0.40`, with moderated Mansfield alertness `rival_review_boost = 0.5, peer_review_boost = 0.6`). Applies purely to positive productivity gains (`ell_eff = ell_base / (1 + z * (G - 1))`), preserving exact zero adoption when a technology has no cost advantage (`test_no_adoption_without_cost_advantage`).
+  2. `core/markets.py`: **Jovanovic (1979, *JPE*) / Kroft et al. (2013, *QJE*) noisy employer resume screening** (`screen_noise = 0.12`), preventing artificial deterministic cliff exclusion of long-term unemployed applicants during high-unemployment transition waves while preserving realistic duration scarring.
+- **Reclassification**: All previously observed scenarios (**A–G** and **2022–2026 AI**) are permanently labeled **POST-HOC / NON-BLIND** under `v0.8-blind-freeze`.
+- **Two Brand-New Truly Unseen Ex-Ante Blind Tests (NEVER RUN BEFORE `v0.8-blind-freeze`)**:
+  1. **True Blind Test H (Service-Sector White-Collar Automation)**: **US Automatic Dial Telephone Switching (1920–1965)** (`configs/dial_telephone_1920_1965.yaml`, Feigenbaum & Gross 2024 *QJE* / AT&T-FCC HSUS — 60% switchboard operator replacement, heavy central-office capital `kappa=9.5`, `org_months=18`, `t50 = 1936.2`, evaluated on `pen_cap_A_k1`).
+  2. **True Blind Test I (High-Displacement Agricultural Mechanization)**: **US Mechanical Cotton Harvester (1948–1970)** (`configs/cotton_harvester_1948_1970.yaml`, USDA *Statistics on Cotton* / Whatley 1985 *QJE* / Heinicke & Grove 2008 — 70% harvest labor replacement, heavy spindle-picker capital `kappa=6.5`, `m: 0.04→0.10`, `t50 = 1959.8`, evaluated on `pen_out_A_k1`).
+- **Anti-Overfitting Robustness Audit**: Simultaneous `±15%` random perturbation of **11 universal parameters** (including `firm_return_sigma` and `screen_noise`) across **5 draws on Blind H** AND **5 draws on Blind I** to verify broad non-overfitted generalization across service-sector automation and heavy mechanization.

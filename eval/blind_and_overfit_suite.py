@@ -1,9 +1,9 @@
-"""Comprehensive Blind-Test Suite for v0.7-blind-freeze (Gathmann & Schonberg Task-Skill Transfer).
+"""Comprehensive Blind-Test Suite for v0.8-blind-freeze (Suri Firm Heterogeneity + Jovanovic Screening Noise).
 
-Run ONLY AFTER tagging `v0.7-blind-freeze` so:
-- True Blind Test F (US Continuous Casting Steel 1965-1995, AISI/IISI/OTA 1980)
-- True Blind Test G (US Genetically Engineered Corn 1995-2012, USDA-ERS/NASS)
-are 100% genuine unseen out-of-sample tests across BOTH heavy-industry and compatible innovations.
+Run ONLY AFTER tagging `v0.8-blind-freeze` so:
+- True Blind Test H (US Automatic Dial Telephone Switching 1920-1965, Feigenbaum & Gross 2024 QJE)
+- True Blind Test I (US Mechanical Cotton Harvester 1948-1970, USDA / Whatley 1985 QJE)
+are 100% genuine unseen out-of-sample tests spanning service-sector white-collar automation and heavy agricultural mechanization.
 """
 from __future__ import annotations
 
@@ -52,18 +52,20 @@ def _run_perturbation_audit(
         for t in c["technologies"]:
             if t["sector"] == "A" and t["key"] == "k1":
                 t["learn_c0"] = float(t["learn_c0"]) * 0.5
-        # Simultaneously perturb 9 universal parameters by +/-15% (including skill_transfer_tau)
-        mults = rng.uniform(0.85, 1.15, size=9)
+        # Simultaneously perturb 11 universal parameters by +/-15%
+        mults = rng.uniform(0.85, 1.15, size=11)
         c["firm"]["p_review"] *= float(mults[0])
         c["firm"]["rival_review_boost"] *= float(mults[1])
         c["firm"]["peer_review_boost"] *= float(mults[2])
         c["firm"]["payback_median"] *= float(mults[3])
         c["firm"]["peer_weight"] *= float(mults[4])
-        c["behavior"]["chi_consume"] *= float(mults[5])
-        c["labor"]["p_interview"] = float(np.clip(c["labor"]["p_interview"] * mults[6], 0.45, 0.85))
-        c["households"]["mpc_wealth_slope"] *= float(mults[7])
-        c["labor"]["skill_transfer_tau"] *= float(mults[8])
-        w = run(c, seed=200 + k)
+        c["firm"]["firm_return_sigma"] *= float(mults[5])
+        c["behavior"]["chi_consume"] *= float(mults[6])
+        c["labor"]["p_interview"] = float(np.clip(c["labor"]["p_interview"] * mults[7], 0.45, 0.85))
+        c["households"]["mpc_wealth_slope"] *= float(mults[8])
+        c["labor"]["skill_transfer_tau"] *= float(mults[9])
+        c["labor"]["screen_noise"] *= float(mults[10])
+        w = run(c, seed=300 + k)
         df = _prep_df(w, sim_col)
         ev = evaluate_blind_scenario(df, c, csv_path, obs_col, sim_col, crit)
         mr = evaluate_micro_realism(df)
@@ -102,21 +104,23 @@ def run_blind_suite(seeds_blind: tuple[int, ...] = (42, 43, 44)) -> dict:
         ("US Tractors 1910-1960 [POST-HOC C]", "tractors_1910_1960", "blind", ROOT / "data/us_tractors_1910_1960/adoption.csv", "farms_with_tractors_share", "firm_share_A_k1"),
         ("US Hybrid Corn 1930-1960 [POST-HOC D]", "hybrid_corn_1930_1960", "blind", ROOT / "data/us_hybrid_corn_1930_1960/adoption.csv", "hybrid_corn_acreage_share", "firm_share_A_k1"),
         ("US Diesel Locomotives 1935-1960 [POST-HOC E]", "diesel_locomotives_1935_1960", "blind", ROOT / "data/us_diesel_locomotives_1935_1960/adoption.csv", "diesel_locomotive_share", "pen_cap_A_k1"),
-        ("US Continuous Casting Steel 1965-1995 [TRUE BLIND F]", "continuous_casting_1965_1995", "blind", ROOT / "data/us_continuous_casting_1965_1995/adoption.csv", "continuous_casting_share", "pen_out_A_k1"),
-        ("US GE Corn 1995-2012 [TRUE BLIND G]", "ge_corn_1995_2012", "blind", ROOT / "data/us_ge_corn_1995_2012/adoption.csv", "ge_corn_acreage_share", "firm_share_A_k1"),
+        ("US Continuous Casting Steel 1965-1995 [POST-HOC F]", "continuous_casting_1965_1995", "blind", ROOT / "data/us_continuous_casting_1965_1995/adoption.csv", "continuous_casting_share", "pen_out_A_k1"),
+        ("US GE Corn 1995-2012 [POST-HOC G]", "ge_corn_1995_2012", "blind", ROOT / "data/us_ge_corn_1995_2012/adoption.csv", "ge_corn_acreage_share", "firm_share_A_k1"),
+        ("US Dial Telephone 1920-1965 [TRUE BLIND H]", "dial_telephone_1920_1965", "blind", ROOT / "data/us_dial_telephone_1920_1965/adoption.csv", "dial_telephone_share", "pen_cap_A_k1"),
+        ("US Mechanical Cotton Harvester 1948-1970 [TRUE BLIND I]", "cotton_harvester_1948_1970", "blind", ROOT / "data/us_cotton_harvester_1948_1970/adoption.csv", "cotton_mech_harvest_share", "pen_out_A_k1"),
     ]
 
-    # 1. Strict universal parameter identity check across ALL 9 micro configs (8 revolutions + AI)
+    # 1. Strict universal parameter identity check across ALL 11 micro configs (10 revolutions + AI)
     for _, name, _, _, _, _ in all_hist[1:]:
         assert_frozen_universal_params(uk_cfg, load_config(ROOT / f"configs/{name}.yaml"), name)
     assert_frozen_universal_params(uk_cfg, load_config(ROOT / "configs/ai_us_ict_2022_2026.yaml"), "ai_us_ict_2022_2026")
-    print("OK: 100% IDENTICAL universal parameters verified across ALL 9 micro configs (8 revolutions + AI).\n")
+    print("OK: 100% IDENTICAL universal parameters verified across ALL 11 micro configs (10 revolutions + AI).\n")
 
     results = {}
     plot_series = {}
     for label, name, kind, csv_p, obs_col, sim_col in all_hist:
         cfg = load_config(ROOT / f"configs/{name}.yaml")
-        is_true_blind = name in ("continuous_casting_1965_1995", "ge_corn_1995_2012")
+        is_true_blind = name in ("dial_telephone_1920_1965", "cotton_harvester_1948_1970")
         seeds = seeds_blind if is_true_blind else (42,)
         seed_runs = []
         for sd in seeds:
@@ -145,18 +149,8 @@ def run_blind_suite(seeds_blind: tuple[int, ...] = (42, 43, 44)) -> dict:
                 n_ok = sum(1 for k, v in ch.items() if k != "all_passed" and v)
                 n_tot = len(ch) - 1
                 failed = [k for k, v in ch.items() if k != "all_passed" and not v]
-                core_adopt_ok = bool(
-                    ch["exact_conservation"]
-                    and ch["inflection_within_10y"]
-                    and ch["beats_no_change"]
-                    and ch["beats_s_curve"]
-                    and ch["direction_old_job_decline"]
-                    and ch["micro_precautionary_saving"]
-                    and ch["micro_reallocation"]
-                )
                 seed_runs.append({
-                    "seed": sd, "macro": f"{n_ok}/{n_tot}", "all_passed": ch["all_passed"],
-                    "core_adoption_passed": core_adopt_ok, "failed": failed,
+                    "seed": sd, "macro": f"{n_ok}/{n_tot}", "all_passed": ch["all_passed"], "failed": failed,
                     "t50_sim": round(float(ev["t50_sim"]), 2) if not np.isnan(ev["t50_sim"]) else None,
                     "t50_obs": round(float(ev["t50_obs"]), 2),
                     "t50_err": round(float(ev["t50_err"]), 2) if not np.isnan(ev["t50_err"]) else None,
@@ -177,7 +171,7 @@ def run_blind_suite(seeds_blind: tuple[int, ...] = (42, 43, 44)) -> dict:
             )
 
     # 2. M4 Global + Micro 2022-2026 AI Recent Verification
-    print("\n=== M4 Global + Micro 2022-2026 AI Recent Verification (v0.7) ===")
+    print("\n=== M4 Global + Micro 2022-2026 AI Recent Verification (v0.8) ===")
     ai_res = evaluate_m4_recent_ai(seed=42, save_outputs=True)
     ai_ch = ai_res["checks"]
     ai_ok = sum(1 for k, v in ai_ch.items() if k != "all_passed" and v)
@@ -188,24 +182,24 @@ def run_blind_suite(seeds_blind: tuple[int, ...] = (42, 43, 44)) -> dict:
     print(f"  USA Unemp Change={ai_res['labor_canaries']['usa_unemp_change_pp']:+.2f}pp | ICT Squeeze={ai_res['labor_canaries']['usa_ict_hiring_squeeze']} vs Phys={ai_res['labor_canaries']['usa_phys_hiring_squeeze']}")
     results["m4_ai_2022_2026"] = ai_res
 
-    # 3. Anti-Overfitting Robustness Audit (+/-15% simultaneous random perturbation of 9 universal params)
-    print("\n=== Anti-Overfitting Robustness Audit (+/-15% on 9 Universal Params, 5 draws each on Blind F & G) ===")
-    rng = np.random.default_rng(202607)
-    pert_f = _run_perturbation_audit(
-        ROOT / "configs/continuous_casting_1965_1995.yaml",
-        ROOT / "data/us_continuous_casting_1965_1995/adoption.csv",
-        "continuous_casting_share", "pen_out_A_k1", crit, rng, "Blind F Steel",
+    # 3. Anti-Overfitting Robustness Audit (+/-15% simultaneous random perturbation of 11 universal params)
+    print("\n=== Anti-Overfitting Robustness Audit (+/-15% on 11 Universal Params, 5 draws each on Blind H & I) ===")
+    rng = np.random.default_rng(202608)
+    pert_h = _run_perturbation_audit(
+        ROOT / "configs/dial_telephone_1920_1965.yaml",
+        ROOT / "data/us_dial_telephone_1920_1965/adoption.csv",
+        "dial_telephone_share", "pen_cap_A_k1", crit, rng, "Blind H Dial Phone",
     )
-    pert_g = _run_perturbation_audit(
-        ROOT / "configs/ge_corn_1995_2012.yaml",
-        ROOT / "data/us_ge_corn_1995_2012/adoption.csv",
-        "ge_corn_acreage_share", "firm_share_A_k1", crit, rng, "Blind G GE Corn",
+    pert_i = _run_perturbation_audit(
+        ROOT / "configs/cotton_harvester_1948_1970.yaml",
+        ROOT / "data/us_cotton_harvester_1948_1970/adoption.csv",
+        "cotton_mech_harvest_share", "pen_out_A_k1", crit, rng, "Blind I Cotton Picker",
     )
-    results["anti_overfit_perturbation_F"] = pert_f
-    results["anti_overfit_perturbation_G"] = pert_g
+    results["anti_overfit_perturbation_H"] = pert_h
+    results["anti_overfit_perturbation_I"] = pert_i
 
-    _plot_blind_gallery(plot_series, RUNS / "v07_blind_suite_gallery.png")
-    (RUNS / "v07_blind_suite_results.json").write_text(json.dumps(results, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+    _plot_blind_gallery(plot_series, RUNS / "v08_blind_suite_gallery.png")
+    (RUNS / "v08_blind_suite_results.json").write_text(json.dumps(results, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
     return results
 
 
@@ -218,11 +212,11 @@ def _plot_blind_gallery(plot_series: dict, out_path: Path) -> None:
         "diesel_locomotives_1935_1960",
         "continuous_casting_1965_1995",
         "ge_corn_1995_2012",
+        "dial_telephone_1920_1965",
+        "cotton_harvester_1948_1970",
     ]
     present = [k for k in keys if k in plot_series]
-    ncols = 4
-    nrows = 2
-    fig, axes = plt.subplots(nrows, ncols, figsize=(15.5, 7.6), dpi=150)
+    fig, axes = plt.subplots(3, 3, figsize=(13.5, 10.5), dpi=150)
     axes_flat = axes.ravel()
     titles = {
         "electrification_1880_1940": "Electrification [POST-HOC A]",
@@ -230,8 +224,10 @@ def _plot_blind_gallery(plot_series: dict, out_path: Path) -> None:
         "tractors_1910_1960": "Tractors [POST-HOC C]",
         "hybrid_corn_1930_1960": "Hybrid Corn [POST-HOC D]",
         "diesel_locomotives_1935_1960": "Diesel Rail [POST-HOC E]",
-        "continuous_casting_1965_1995": "Continuous Casting [TRUE BLIND F]",
-        "ge_corn_1995_2012": "GE Corn [TRUE BLIND G]",
+        "continuous_casting_1965_1995": "Continuous Casting [POST-HOC F]",
+        "ge_corn_1995_2012": "GE Corn [POST-HOC G]",
+        "dial_telephone_1920_1965": "Dial Telephone [TRUE BLIND H]",
+        "cotton_harvester_1948_1970": "Cotton Harvester [TRUE BLIND I]",
     }
     for i, ax in enumerate(axes_flat):
         if i >= len(present):
@@ -247,7 +243,7 @@ def _plot_blind_gallery(plot_series: dict, out_path: Path) -> None:
             s_val = np.where(tot > 0, df["emp_A_k1"] / np.maximum(tot, 1), np.nan)
         else:
             s_val = df[scol].to_numpy(float)
-        is_tb = k in ("continuous_casting_1965_1995", "ge_corn_1995_2012")
+        is_tb = k in ("dial_telephone_1920_1965", "cotton_harvester_1948_1970")
         line_col = "#059669" if is_tb else "#2563EB"
         ax.plot(sim_y, 100 * s_val, color=line_col, lw=2.3, label="WorldLoom Sim")
         ax.scatter(ev["years"], [100 * v for v in ev["obs"]], color="#DC2626", s=34, zorder=5, label="History")
