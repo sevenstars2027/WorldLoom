@@ -19,12 +19,13 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core import World, config_hash, deep_merge, load_config, run, save_duckdb, step
+from core import World, config_hash, deep_merge, export_scene_json, load_config, record_scene, run, save_duckdb, step
 from core.perception import regional_tech_share
 from eval.baselines import no_change_baseline, simple_s_curve_extrapolation
 from eval.m3_blind_and_ablation import evaluate_blind_scenario
 from eval.metrics_eval import evaluate_uk_textile, load_uk_textile_data
 from ui.echarts import render_chart
+from ui.sandbox3d import render_3d_sandbox
 
 CONFIGS_DIR = ROOT / "configs"
 RUNS_DIR = ROOT / "runs"
@@ -97,6 +98,26 @@ def _execute_run(cfg: dict, seed: int, months: int, name: str) -> dict:
         "elapsed": elapsed,
         "source": "live",
     }
+
+
+@st.cache_data(show_spinner="正在按同配置与同种子生成 3D 沙盘场景帧 (scene_frame v1.0)...")
+def _load_or_build_scene(cfg_json: str, cfg_hash: str, seed: int, months: int) -> dict:
+    cache_path = RUNS_DIR / f"scene_{cfg_hash[:12]}_s{seed}_m{months}.scene.json"
+    if cache_path.exists():
+        try:
+            data = json.loads(cache_path.read_text(encoding="utf-8"))
+            m = data.get("meta", {})
+            if m.get("config_hash") == cfg_hash and int(m.get("seed", -1)) == seed and int(m.get("months", -1)) == months:
+                return data
+        except Exception:
+            pass
+    cfg = json.loads(cfg_json)
+    bundle = record_scene(cfg, seed=seed, months=months, max_agents=640)
+    try:
+        export_scene_json(cache_path, bundle)
+    except Exception:
+        pass
+    return bundle
 
 
 @st.cache_data(show_spinner="正在重演至指定月份以生成个体快照...")
@@ -387,6 +408,7 @@ k5.metric("配置哈希 / 种子", primary["cfg_hash"][:8],
           delta=f"seed={primary['seed']} · #{primary['final_hash'][:6]}", delta_color="off")
 
 tabs = st.tabs([
+    "🎮 3D 实时沙盘",
     "📈 分支对比与核心曲线",
     "✅ 验证页 (历史叠加与基线)",
     "🧍 个体与地区观察 (时间轴)",
@@ -395,8 +417,51 @@ tabs = st.tabs([
     "💾 DuckDB 与配置详情",
 ])
 
-# ---------------------------------------------------------------- TAB 1
+# ---------------------------------------------------------------- TAB 0: 3D Living Micro-Town Sandbox
 with tabs[0]:
+    sc_cols = st.columns(4)
+    for si, (lbl, db_name, cfg_name) in enumerate([
+        ("🧵 英国纺织 (1780–1860)", "uk_textile_1780_1860_seed42.duckdb", "uk_textile_1780_1860.yaml"),
+        ("⚡ 美国电气化 (1880–1940)", "electrification_1880_1940_seed42.duckdb", "electrification_1880_1940.yaml"),
+        ("💻 美国 IT (1970–2010)", "it_1970_2010_seed42.duckdb", "it_1970_2010.yaml"),
+        ("🚜 美国拖拉机 (1910–1960)", "tractors_1910_1960_seed42.duckdb", "tractors_1910_1960.yaml"),
+    ]):
+        if sc_cols[si].button(lbl, use_container_width=True, key=f"sc3d_{si}"):
+            p_db = RUNS_DIR / db_name
+            loaded = _load_duckdb_run(p_db)
+            if loaded is None:
+                c_tmp = load_config(CONFIGS_DIR / cfg_name)
+                loaded = _execute_run(c_tmp, seed=42, months=int(c_tmp["run"]["months"]), name=lbl)
+            st.session_state["branches"][0] = loaded
+            st.rerun()
+
+    scene_bundle = _load_or_build_scene(
+        json.dumps(primary["cfg"], sort_keys=True),
+        primary["cfg_hash"],
+        primary["seed"],
+        primary["months"],
+    )
+    render_3d_sandbox(scene_bundle, height=700)
+
+    f_l, f_r = st.columns([3, 1])
+    with f_l:
+        st.caption(
+            "🎮 **操作说明**：左键拖拽旋转 · 滚轮缩放 · 右键平移 · **直接点击任意 3D 工厂或走路的工人小人**查看真实个体微观档案；"
+            "右上角可切换「👔 职业模式 / 🔥 情绪热力」「📡 舆论波」「☀ 白昼 / 🌅 黄昏 / 🌙 夜景」与视角预设。"
+            "所有建筑兴衰、脚手架改造、焦虑波动与通勤去向均由 `core/` 确定性账本逐帧驱动，与右侧曲线同配置同哈希。"
+        )
+    with f_r:
+        scene_bytes = json.dumps(scene_bundle, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        st.download_button(
+            "⬇ 导出 3D 帧 (UE5/Unity)",
+            data=scene_bytes,
+            file_name=f"{scene_bundle['meta']['name']}_s{primary['seed']}.scene.json",
+            mime="application/json",
+            use_container_width=True,
+        )
+
+# ---------------------------------------------------------------- TAB 1
+with tabs[1]:
     meta_str = " | ".join(
         f"{b['name']}: cfg={b['cfg_hash']}, seed={b['seed']}" for b in branches
     )
@@ -580,7 +645,7 @@ with tabs[0]:
             render_chart(opt4, exp4, f"{cur['name']} · cfg={cur['cfg_hash']}, seed={cur['seed']}", "m1_emotion_gini.csv", key="c4")
 
 # ---------------------------------------------------------------- TAB 2: Historical Validation Page
-with tabs[1]:
+with tabs[2]:
     q_cols = st.columns(4)
     for qi, (lbl, fname) in enumerate([
         ("📂 M2 英国纺织 (1780–1860)", "uk_textile_1780_1860_seed42.duckdb"),
@@ -848,7 +913,7 @@ with tabs[1]:
             st.dataframe(wages_df, use_container_width=True, hide_index=True)
 
 # ---------------------------------------------------------------- TAB 3: Individual & Region Snapshot
-with tabs[2]:
+with tabs[3]:
     st.subheader("时间轴快照：查看个体感知、情绪与地区分化")
     default_m = int(m50) if m50 else min(420, int(df0["month"].max()))
     snap_m = st.slider(
@@ -888,7 +953,7 @@ with tabs[2]:
         st.dataframe(snap["workers_sample"], use_container_width=True, hide_index=True)
 
 # ---------------------------------------------------------------- TAB 4: Ledger & Determinism
-with tabs[3]:
+with tabs[4]:
     st.subheader("账本精确整数守恒检验")
     res_cols = ["res_money", "res_loans", "res_goods_max", "res_capital", "res_labor"]
     res_summary = pd.DataFrame([{
@@ -954,9 +1019,9 @@ with tabs[3]:
             st.error(f"❌ 确定性不一致：仅匹配 {dc['matched']} / {dc['total']} 个月。")
 
 # ---------------------------------------------------------------- TAB 5: Automated Tests & Audit
-with tabs[4]:
+with tabs[5]:
     st.subheader("自动化验收测试（pytest）")
-    if st.button("🧪 运行全量 pytest 套件 (15 项)", type="primary"):
+    if st.button("🧪 运行全量 pytest 套件", type="primary"):
         with st.spinner("正在运行 pytest -v（含全规模 600 月守恒与确定性测试，约 35s）..."):
             t0 = time.perf_counter()
             proc = subprocess.run(
@@ -989,7 +1054,7 @@ with tabs[4]:
     st.dataframe(df_scan, use_container_width=True, hide_index=True)
 
 # ---------------------------------------------------------------- TAB 6: DuckDB & Config
-with tabs[5]:
+with tabs[6]:
     st.subheader("DuckDB 实验记录管理")
     c_s1, c_s2 = st.columns([2, 1])
     with c_s1:
