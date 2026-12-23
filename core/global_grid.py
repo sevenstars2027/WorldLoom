@@ -64,7 +64,9 @@ class GlobalWorld:
         self.fd0 = np.array([float(n["final_demand_bn"]) for n in self.nodes_meta], dtype=np.float64)
         self.wage0 = np.array([max(1.0, float(n["wage_proxy_k_usd"])) for n in self.nodes_meta], dtype=np.float64)
         self.theta = np.array([float(n["theta_ai"]) for n in self.nodes_meta], dtype=np.float64)
+        self.complement = np.array([float(n.get("complement_share", 0.45)) for n in self.nodes_meta], dtype=np.float64)
         self.q_mult = np.array([float(n["q_ai"]) for n in self.nodes_meta], dtype=np.float64)
+        self.demand_elast = np.array([float(n.get("demand_elast", 0.85)) for n in self.nodes_meta], dtype=np.float64)
         self.kappa = np.array([float(n["kappa_ai"]) for n in self.nodes_meta], dtype=np.float64)
         self.org_months = np.array([max(1, int(n["org_months"])) for n in self.nodes_meta], dtype=np.float64)
         self.train_months = np.array([max(1, int(n["train_months"])) for n in self.nodes_meta], dtype=np.float64)
@@ -194,11 +196,17 @@ def step_global(gw: GlobalWorld) -> dict:
 
     # 2. Node-level firm adoption (payback + credit cost + peer/trade imitation + ramp-up)
     if gw.t >= avail_m:
-        # Effective labor-unit reduction per unit output when using new technology
+        # Distinguish task exposure vs feasible automation vs high-complementarity augmentation
+        # (Cazzaniga et al. 2024 IMF; Acemoglu 2024; Acemoglu & Restrepo 2019 task reinstatement)
         eff_theta = np.clip(gw.theta * (1.0 + 0.18 * (gw.perf_idx - 1.0)), 0.0, 0.88)
-        eff_q = gw.q_mult * (1.0 + 0.25 * (gw.perf_idx - 1.0))
-        labor_ratio_new = (1.0 - eff_theta) / np.maximum(eff_q, 1.0)
-        labor_saving = np.clip(1.0 - labor_ratio_new, 0.0, 0.90)
+        eff_q = gw.q_mult * (1.0 + 0.22 * (gw.perf_idx - 1.0))
+        auto_feas = float(gr.get("auto_feasible_share", 0.55))
+        eff_sub = eff_theta * (1.0 - gw.complement) * auto_feas
+        eff_aug = 1.0 + (eff_q - 1.0) * (0.45 + 0.55 * gw.complement)
+        reinst = float(gr.get("reinstatement_rate", 0.22)) * max(0.0, gw.perf_idx - 1.0) * gw.adopt_active
+        labor_ratio_new = np.clip((1.0 - eff_sub) / np.maximum(eff_aug, 1.0) + reinst, 0.25, 1.05)
+        # Cost-saving attractiveness includes both direct substitution and augmentation productivity gain
+        labor_saving = np.clip(1.0 - (1.0 - eff_theta * 0.72) / np.maximum(eff_q, 1.0), 0.0, 0.90)
 
         # Annualized wage savings vs annualized fixed + running adoption cost (in normalized economy units)
         r_dep = gw.r_loan[gw.node_country] + float(gr.get("depreciation", 0.005))
@@ -256,8 +264,8 @@ def step_global(gw: GlobalWorld) -> dict:
     gw.io_cost_shock = propagated_dp - direct_dp
     gw.price = 0.85 * gw.price + 0.15 * (1.0 + propagated_dp)
 
-    # Demand expansion from lower prices + trade competitiveness shift across economies in same sector
-    eps_d = float(gr.get("demand_price_elast", 0.70))
+    # Demand expansion from lower prices (sector-specific demand elasticity from data) + trade shift
+    eps_d = gw.demand_elast * float(gr.get("demand_elast_scale", 1.0))
     trade_elast = float(gr.get("trade_competitiveness_elast", 0.65))
     sector_world_p = np.zeros(gw.S, dtype=np.float64)
     for s in range(gw.S):

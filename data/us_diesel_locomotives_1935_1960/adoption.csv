@@ -1,0 +1,11 @@
+year,diesel_locomotive_share,source,notes
+1935,,icc_hsus,"Early passenger streamliners only (<1%); series anchor begins 1940"
+1940,0.025,icc_hsus;mansfield_1961,"~2.5% of U.S. Class I railroad locomotive units (mostly yard switchers)"
+1942,,icc_hsus,"WWII manufacturing allocations restricted locomotive production"
+1945,0.100,icc_hsus;mansfield_1961,"~10% of U.S. Class I locomotive fleet at WWII end"
+1948,0.225,icc_hsus;mansfield_1961,"~20-25% midpoint during rapid post-war freight diesel orders"
+1950,0.375,icc_hsus;mansfield_1961,"~35-40% midpoint; dieselization dominates new locomotive purchases"
+1952,0.500,icc_hsus;mansfield_1961,"~50% numerical tipping point where diesels equaled steam units"
+1955,0.775,icc_hsus;mansfield_1961,"~75-80% midpoint as major Class I carriers scrap steam infrastructure"
+1958,0.925,icc_hsus;mansfield_1961,"~90-95% midpoint; steam nearly extinct"
+1960,0.975,icc_hsus;aar_history,"~97-98% saturation; final regular Class I steam runs ended May 1960"

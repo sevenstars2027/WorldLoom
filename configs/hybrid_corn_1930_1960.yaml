@@ -1,0 +1,224 @@
+# TRUE UNSEEN BLIND TEST D (EX-ANTE, NEVER RUN BEFORE v0.6-blind-freeze):
+# US Hybrid Corn Diffusion (1930-1960) — Griliches (1957, Econometrica), USDA Agricultural Statistics.
+# Universal firm/labor/households/behavior/bank rules copied 100% VERBATIM from uk_textile_1780_1860.yaml.
+meta:
+  name: hybrid_corn_1930_1960
+  era: "US Biological Agricultural Innovation — Hybrid Corn (1930-1960) [TRUE BLIND TEST D]"
+  start_year: 1930
+  end_year: 1960
+  data_dir: "data/us_hybrid_corn_1930_1960"
+  blind_test: "D"
+  frozen_tag: "v0.6-blind-freeze"
+  note: "Ex-ante Griliches (1957) config: low capital, zero org lag, 20% yield gain (theta=0, q=1.20); ZERO peeking before freeze."
+
+run:
+  months: 360                  # 30 years (1930-01 to 1960-01)
+  check_ledger: true
+
+scale:
+  workers: 8000
+  owners: 600
+  regions: 4
+
+units:
+  cents_per_currency: 100
+  milli_per_unit: 1000
+
+sectors:
+  A: {labor_per_unit: 1.0, pref_weight: 0.16}   # Corn & grain farming share of economy
+  B: {labor_per_unit: 1.0, pref_weight: 0.84}   # Rest of US economy (seed companies, industry, services)
+capital_goods_sector: B
+intermediate_sector: B
+
+consumption_basket:
+  kind: table
+  brackets:
+    - {max_income_ratio: 0.8,  shares: {A: 0.20, B: 0.80}}
+    - {max_income_ratio: 1.4,  shares: {A: 0.16, B: 0.84}}
+    - {max_income_ratio: null, shares: {A: 0.12, B: 0.88}}
+
+technologies:
+  # Traditional open-pollinated seed corn
+  - {sector: A, key: k0, available_from: 0, theta: 0.0, q: 1.0, kappa: 1.0, m: 0.03,
+     g_perf: 0.0, g_cost: 0.0, b_learn: 0.0, learn_c0: 1.0e6, self_iter: 0.0,
+     train_months: 1, org_months: 0, entry_skill: 0.25}
+  # Commercial hybrid seed corn (1933 USDA debut = month 36; Griliches 1957: 15-20% yield boost, single-season payback)
+  - {sector: A, key: k1, available_from: 36, theta: 0.0, q: 1.20, kappa: 1.2, m: 0.05,
+     g_perf: 0.0005, g_cost: 0.0005, b_learn: 0.05, learn_c0: 4.0e5, self_iter: 0.0,
+     train_months: 1, org_months: 0, entry_skill: 0.30}
+  # Rest of US economy
+  - {sector: B, key: k0, available_from: 0, theta: 0.0, q: 1.0, kappa: 2.0, m: 0.0,
+     g_perf: 0.0008, g_cost: 0.0, b_learn: 0.0, learn_c0: 1.0e6, self_iter: 0.0,
+     train_months: 6, org_months: 0, entry_skill: 0.30}
+
+initial:
+  occupation_shares: {A.k0: 0.16, B.k0: 0.80}
+  firms: {A.k0: 150, B.k0: 300}
+  wage: 100.0
+  skill_beta: [7.0, 3.0]
+  worker_cash_months: 3.0
+  owner_cash_months: 24.0
+  firm_cash_months: 3.0
+  firm_debt_to_capital: 0.30
+  bank_equity_to_loans: 0.14
+  gov_cash_months: 0.0
+  markup: 0.10
+  capacity_slack: 0.15
+
+# --- 100% STRICTLY FROZEN IDENTICAL TO uk_textile_1780_1860.yaml (v0.6-blind-freeze) ---
+firm:
+  inv_target: 0.20
+  ewma: 0.25
+  markup_step: 0.01
+  markup_min: 0.0
+  markup_max: 0.45
+  wage_step: 0.01
+  fire_cap: 0.08
+  ramp_eff: 0.55
+  p_review: 0.010
+  rival_review_boost: 0.8
+  peer_review_boost: 1.0
+  p_review_max: 0.06
+  payback_median: 36.0
+  payback_sigma: 1.15
+  peer_weight: 0.45
+  n_peer: 8
+  cash_buffer_months: 1.0
+  dividend_rate: 0.50
+  bankrupt_months: 9
+  loss_exit_months: 24
+  invest_gap: 0.10
+  max_expand_rate: 0.010
+  outlook_speed: 0.10
+  rival_weight: 0.50
+  depreciation: 0.005
+  entry_prob: 0.015
+  entry_profit_ref: 0.01
+  entry_min_months: 6.0
+
+bank:
+  r_loan: 0.0042               # US farm credit 1930-1960 (~5.0%/yr)
+  ltv: 0.50
+  ltv_unconstrained: false
+  car_min: 0.08
+  car_target: 0.12
+  amortization: 0.01
+  dividend_rate: 0.50
+  tighten: 20.0
+
+labor:
+  n_cand: 6
+  n_rounds: 3
+  mobility: 0.12
+  ojs_premium: 0.05
+  h_min: 0.20
+  n_referral_cand: 2
+  p_referral: 0.14
+  referral_bonus: 0.08
+  p_interview: 0.64
+  duration_scar: 0.06
+  duration_scar_floor: 0.52
+  discourage_search_drag: 0.20
+  dep_mobility_drag: 0.38
+  anx_mobility_push: 0.45
+  age_switch_premium: 0.07
+  disp_skill_loss: 0.25
+  wage_skill_elast: 0.52
+  upskill_attention_bar: 0.72
+
+households:
+  n_shop: 5
+  shop_rounds: 3
+  local_bonus: 0.8
+  price_sens_median: 1.5
+  price_sens_sigma: 0.35
+  c_inc: 0.90
+  c_wealth: 0.05
+  subsistence_ratio: 0.30
+  subs_dep_weight: 0.15
+  mpc_wealth_slope: 0.32
+  mpc_min: 0.54
+  mpc_poor_cap: 0.96
+  cw_wealth_taper: 0.12
+  demographics_enabled: true
+  retire_age: 65.0
+  res_ratio: 0.90
+  res_decay: 0.04
+  p_ojs: 0.02
+  eta_learn: 0.05
+  eta_decay: 0.005
+  h0_after_training: 0.50
+  retrain:
+    enabled: true
+    frictionless: false
+    p_consider: 0.08
+    u_trigger: 0.15
+    anxiety_trigger: 0.60
+    rel_dep_trigger: 0.25
+    local_belief_weight: 0.65
+    horizon_months: 60
+    risk_weight: 2.0
+    tenure_cost: 0.65
+    social_proof_weight: 1.20
+
+behavior:
+  enabled: true
+  n_friends: 10
+  p_local_friend: 0.88
+  loss_aversion: 2.25
+  present_bias_beta: [4.0, 3.5]
+  adaptability_beta: [3.0, 3.0]
+  ref_wage_speed: 0.04
+  ref_wage_up: 0.08
+  ref_wage_down: 0.018
+  habit_speed: 0.06
+  dep_buffer_weight: 0.35
+  discourage_rate: 0.07
+  psi_risk: 0.20
+  psi_anxiety: 0.20
+  alpha_vis: 1.0
+  alpha_price: 1.0
+  alpha_threat: 0.50
+  a0: 2.10
+  a_risk: 3.0
+  a_loss: 2.0
+  a_buffer: 1.5
+  a_contagion: 1.5
+  a_rel_dep: 1.25
+  a_habit: 0.65
+  a_discourage: 0.75
+  buffer_months: 3.0
+  optimism_beta: [2.0, 5.0]
+  attention_beta: [5.0, 2.0]
+  chi_consume: 0.35
+  chi_reswage: 0.20
+  chi_search: 2.0
+  chi_rel_search: 1.80
+  tenure_ojs_drag: 0.40
+  chi_train: 0.50
+  price_ref_speed: 0.02
+
+channels:
+  word_of_mouth: {enabled: true, p_fact: 0.04, w_emotion: 1.0}
+  mass_media:    {enabled: true, reach: 0.55, p_fact: 0.015, w_emotion: 0.25, amplification: 1.0}  # USDA Extension & farm radio
+  internet:      {enabled: false}
+
+resistance:
+  enabled: false
+  anxiety_threshold: 0.70
+  share_threshold: 0.30
+  p_event: 0.20
+  decay: 0.90
+  cost_per_level: 0.50
+
+policy:
+  base:
+    tax_wage: 0.0
+    tax_profit: 0.0
+    min_wage: 0.0
+    benefit_replacement: 0.0
+    retrain_stipend: 0.0
+    retrain_fee: 0.0
+    ubi: 0.0
+    investment_tax: {}
+  schedule: []

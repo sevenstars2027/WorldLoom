@@ -1,0 +1,12 @@
+year,hybrid_corn_acreage_share,source,notes
+1930,,griliches_1957,"Pre-commercial experimental phase; USDA national hybrid series begins 1933"
+1933,0.001,griliches_1957;usda_ag_stats,"0.1% of U.S. corn acreage planted with hybrid seed"
+1934,,griliches_1957,"Omitted in benchmark anchor subset"
+1935,0.011,griliches_1957;usda_ag_stats,"1.1% of U.S. corn acreage"
+1938,0.149,griliches_1957;usda_ag_stats,"14.9% of U.S. corn acreage; rapid Corn Belt takeoff"
+1940,0.305,griliches_1957;usda_ag_stats,"30.5% of U.S. corn acreage"
+1943,,griliches_1957,"Unrecorded anchor year (linear interpolation midpoint ~50%)"
+1945,0.610,griliches_1957;usda_ag_stats,"~58-64% midpoint (~61%) of total U.S. corn acreage; Iowa already ~90%"
+1950,0.780,griliches_1957;usda_ag_stats,"~77-78% of U.S. corn acreage"
+1955,0.890,griliches_1957;usda_ag_stats,"~89% of U.S. corn acreage"
+1960,0.960,usda_ag_stats,"~96% saturation of U.S. corn acreage"

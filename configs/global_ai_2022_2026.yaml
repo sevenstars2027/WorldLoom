@@ -28,7 +28,9 @@ global_rules:
   init_unemp_rate: 0.045
   io_damping: 0.72
   io_price_passthrough: 0.45
-  demand_price_elast: 0.70
+  demand_elast_scale: 1.0      # Sector elasticities loaded from data/global_icio_onet/onet_sector_exposure.csv
+  auto_feasible_share: 0.55    # Share of non-complementary exposed tasks economically automatable (Acemoglu 2024 / IMF 2024)
+  reinstatement_rate: 0.22     # New complementary task creation (Acemoglu & Restrepo 2019 JEP)
   trade_competitiveness_elast: 0.65
   depreciation: 0.005
   wage_scale_ref_k_usd: 55.0

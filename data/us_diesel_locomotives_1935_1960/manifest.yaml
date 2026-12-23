@@ -1,0 +1,16 @@
+dataset: us_diesel_locomotives_1935_1960
+blind_test: "E (TRUE UNSEEN BLIND TEST — NEVER RUN BEFORE v0.6-blind-freeze)"
+period: "1935-1960"
+unit: "Share (0-1) of U.S. Class I railroad locomotive fleet powered by diesel-electric units"
+missing_policy: "Unobserved years left explicitly blank; zero interpolation or fabrication."
+
+sources:
+  mansfield_1961:
+    citation: "Mansfield, E. (1961). Technical Change and the Rate of Imitation. Econometrica, 29(4): 741-766."
+    used_for: "Empirical diffusion curve, profitability/payback mechanism, and peer-imitation hazard for U.S. railroad dieselization."
+  icc_hsus:
+    citation: "Interstate Commerce Commission (ICC) / U.S. Census Bureau, Historical Statistics of the United States, Chapter Q (Railroad Locomotive Fleet by Motive Power, 1935-1960)."
+    used_for: "Class I railroad steam vs diesel-electric locomotive shares."
+  aar_history:
+    citation: "Association of American Railroads (AAR) Historical Operating Statistics (1940-1960)."
+    used_for: "Fuel thermal efficiency (~3-4x), shop maintenance savings (50-90%), and 1960 completion milestone."

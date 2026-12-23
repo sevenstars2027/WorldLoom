@@ -106,3 +106,18 @@ Only empirically grounded, era-specific configuration inputs drawn from publishe
 ### 5.1 Honest Log of `v0.5-m4-freeze` Run & Algebraic Bugfix (2026-12-23)
 - **Initial `v0.5-m4-freeze` Run (commit `9f55f48`)**: Passed **7 / 8** checks (`exact_conservation=0`, BTOS MAE `0.0609 < 0.0892`, ICT/Prof MAE `0.0669`, 2024.75 worker tool use `24.95%` vs Bick-Blandin-Deming `25.0%`, AE `30.2% >` EM `22.5%`, IO spillovers active); **FAILED** `canaries_no_mass_crash_but_ict_squeeze` (`usa_unemp_change_pp = +20.4pp`) due to an algebraic normalization bug in `core/global_grid.py:275` (`L_mat @ (fd_cur / (L_mat @ fd0) * fd0)` instead of `x0 * (L_mat @ fd_cur) / (L_mat @ fd0)`), which shrank baseline output even with zero technology active.
 - **Post-fix algebraic correction (zero parameter tuning; added `test_global_grid_zero_tech_steady_state`)**: `usa_unemp_change_pp` dropped from `+20.4pp` to **`+4.79pp`** (still slightly above the pre-registered `4.5pp` threshold by `0.29pp` under inelastic `demand_price_elast = 0.70`, while the 8,000-agent frozen `v0.4` micro-sandbox gives a calm `6.68%` total unemployment). Reported transparently as **7 / 8** without moving thresholds or retuning parameters.
+
+---
+
+## 6. Anti-Overfitting Literature Upgrade & Fresh Unseen Blind Tests D & E (`v0.6-blind-freeze`)
+
+- **Date**: 2026-12-23
+- **Freeze Tag**: `v0.6-blind-freeze` (tagged **BEFORE** running Blind Test D or Blind Test E even once).
+- **Literature-Grounded Universal Mechanisms Added (calibrated strictly on UK Textile 1780–1860 + 8 micro laws; zero peeking at D or E)**:
+  1. `core/firms.py`: **Mansfield (1961, *Econometrica*) competitive-alertness & peer-imitation review hazard** (`rival_review_boost = 0.8`, `peer_review_boost = 1.0`, `p_review_max = 0.06`).
+  2. `core/global_grid.py` & `data/global_icio_onet/onet_sector_exposure.csv`: **Cazzaniga et al. (2024 IMF) & Acemoglu (2024 NBER 32487)** task complementarity vs economically feasible automation split (`auto_feasible_share = 0.55`), **Acemoglu & Restrepo (2019 *JEP*)** task reinstatement (`reinstatement_rate = 0.22`), and data-driven sectoral demand price elasticities (`AGR 0.45` .. `ICT_FIN 1.15`).
+- **Reclassification**: All previously observed scenarios (**Electrification A**, **IT B**, **Tractors C**, and **2022–2026 AI**) are permanently labeled **POST-HOC / NON-BLIND** under `v0.6-blind-freeze`.
+- **Two Brand-New Truly Unseen Ex-Ante Blind Tests (NEVER RUN BEFORE `v0.6-blind-freeze`)**:
+  1. **True Blind Test D**: **US Hybrid Corn Diffusion (1930–1960)** (`configs/hybrid_corn_1930_1960.yaml`, Griliches 1957 *Econometrica* / USDA — low capital, `theta=0`, `q=1.20`, `org_months=0`, `t50 ≈ 1943`).
+  2. **True Blind Test E**: **US Railroad Diesel-Electric Locomotives (1935–1960)** (`configs/diesel_locomotives_1935_1960.yaml`, Mansfield 1961 *Econometrica* / ICC — high sunk steam capital, 3–4× thermal efficiency, `theta=0.45`, `org_months=12`, `t50 ≈ 1952`).
+- **Anti-Overfitting Audit**: Simultaneous `±15%` random perturbation of 8 universal parameters across 5 draws on Blind Test E to confirm stability in a broad economic basin rather than a fragile overfitted point.

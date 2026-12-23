@@ -76,6 +76,9 @@ firm:
   fire_cap: 0.08
   ramp_eff: 0.55
   p_review: 0.010
+  rival_review_boost: 0.8
+  peer_review_boost: 1.0
+  p_review_max: 0.06
   payback_median: 36.0
   payback_sigma: 1.15
   peer_weight: 0.45

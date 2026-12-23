@@ -11,7 +11,13 @@ from eval.m3_blind_and_ablation import assert_frozen_universal_params
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("dirname", ["us_electrification_1880_1940", "us_it_1970_2010", "us_tractors_1910_1960"])
+@pytest.mark.parametrize("dirname", [
+    "us_electrification_1880_1940",
+    "us_it_1970_2010",
+    "us_tractors_1910_1960",
+    "us_hybrid_corn_1930_1960",
+    "us_diesel_locomotives_1935_1960",
+])
 def test_m3_blind_data_provenance(dirname):
     d = ROOT / "data" / dirname
     with open(d / "manifest.yaml", encoding="utf-8") as f:
@@ -30,12 +36,15 @@ def test_m3_blind_data_provenance(dirname):
 
 def test_m3_frozen_universal_parameters_identical():
     uk = load_config(ROOT / "configs" / "uk_textile_1780_1860.yaml")
-    ea = load_config(ROOT / "configs" / "electrification_1880_1940.yaml")
-    ib = load_config(ROOT / "configs" / "it_1970_2010.yaml")
-    tc = load_config(ROOT / "configs" / "tractors_1910_1960.yaml")
-    assert_frozen_universal_params(uk, ea, "electrification_1880_1940")
-    assert_frozen_universal_params(uk, ib, "it_1970_2010")
-    assert_frozen_universal_params(uk, tc, "tractors_1910_1960")
+    for fname in (
+        "electrification_1880_1940",
+        "it_1970_2010",
+        "tractors_1910_1960",
+        "hybrid_corn_1930_1960",
+        "diesel_locomotives_1935_1960",
+        "ai_us_ict_2022_2026",
+    ):
+        assert_frozen_universal_params(uk, load_config(ROOT / "configs" / f"{fname}.yaml"), fname)
 
 
 def test_preregistration_and_locked_criteria():

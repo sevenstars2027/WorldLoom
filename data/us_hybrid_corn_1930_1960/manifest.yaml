@@ -1,0 +1,16 @@
+dataset: us_hybrid_corn_1930_1960
+blind_test: "D (TRUE UNSEEN BLIND TEST — NEVER RUN BEFORE v0.6-blind-freeze)"
+period: "1930-1960"
+unit: "Share (0-1) of total U.S. corn acreage planted with hybrid seed"
+missing_policy: "Unobserved years left explicitly blank; zero interpolation or fabrication."
+
+sources:
+  griliches_1957:
+    citation: "Griliches, Z. (1957). Hybrid Corn: An Exploration in the Economics of Technological Change. Econometrica, 25(4): 501-522."
+    used_for: "National U.S. hybrid corn adoption shares (1933-1955), 15-20% yield advantage, and single-season payback structure."
+  usda_ag_stats:
+    citation: "U.S. Department of Agriculture (USDA), Agricultural Statistics (historical series 1933-1960)."
+    used_for: "Official U.S. national corn acreage hybrid penetration through 1960 (~96%)."
+  dixon_1980:
+    citation: "Dixon, R. (1980). Hybrid Corn Revisited. Econometrica, 48(6): 1451-1461."
+    used_for: "Verification of national logistic/S-curve timing (t50 ~ 1943)."

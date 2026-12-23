@@ -74,7 +74,10 @@ firm:
   wage_step: 0.01
   fire_cap: 0.08
   ramp_eff: 0.55
-  p_review: 0.010              # [CALIBRATED] review frequency (~8 yr cycle)
+  p_review: 0.010              # [CALIBRATED] review frequency (~8 yr baseline cycle)
+  rival_review_boost: 0.8      # Mansfield (1961) competitive-threat alertness on review hazard
+  peer_review_boost: 1.0       # Mansfield (1961) peer-imitation alertness on review hazard
+  p_review_max: 0.06           # Upper cap on monthly review frequency
   payback_median: 36.0         # [CALIBRATED] median acceptable payback (months)
   payback_sigma: 1.15          # [CALIBRATED] firm heterogeneity in risk/horizon
   peer_weight: 0.45            # [CALIBRATED] peer imitation weight (ablated in M3)

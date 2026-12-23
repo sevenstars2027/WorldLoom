@@ -112,7 +112,22 @@ def adopt_and_invest(w, pol: dict) -> None:
     _, hc, hbar = firm_skill(w)
     p_cap = w.price_index[w.cap_sector]
     h_proj = projected_skill(w)
-    review = F.alive & (rng.random(F.n) < float(fc["p_review"])) & (F.ramp_left == 0)
+    r_boost = float(fc.get("rival_review_boost", 0.0)) if bc.get("enabled", True) else 0.0
+    p_boost = float(fc.get("peer_review_boost", 0.0))
+    if r_boost > 0.0 or p_boost > 0.0:
+        # Mansfield (1961) imitation & competitive-threat alertness: firms review upgrades faster
+        # once regional rivals undercut prices or peers demonstrate another technology
+        p_al = F.alive[F.peers]
+        same_s = p_al & (T.sector[F.tech[F.peers]] == T.sector[F.tech][:, None])
+        diff_t = same_s & (F.tech[F.peers] != F.tech[:, None])
+        peer_diff = diff_t.sum(axis=1) / np.maximum(1, same_s.sum(axis=1))
+        p_rev_eff = np.minimum(
+            float(fc.get("p_review_max", 0.06)),
+            float(fc["p_review"]) * (1.0 + r_boost * F.rival + p_boost * peer_diff),
+        )
+    else:
+        p_rev_eff = float(fc["p_review"])
+    review = F.alive & (rng.random(F.n) < p_rev_eff) & (F.ramp_left == 0)
     inv_t = float(fc["inv_target"])
     phi = float(fc["peer_weight"])
     chi_r = float(fc["rival_weight"]) if bc.get("enabled", True) else 0.0

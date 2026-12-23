@@ -61,6 +61,9 @@ firm:
   fire_cap: 0.10
   ramp_eff: 0.6
   p_review: 0.05
+  rival_review_boost: 0.8
+  peer_review_boost: 1.0
+  p_review_max: 0.06
   payback_median: 36.0
   payback_sigma: 0.5
   peer_weight: 0.5      # phi；消融时设 0
