@@ -552,7 +552,7 @@ with tabs[0]:
 
     # 2022-2026 Reality Check Section
     st.divider()
-    st.subheader("📊 2022–2026 AI 近期趋势现实对照（规则冻结后运行 · tag=`v0.7-blind-freeze` · 8/8 通过）")
+    st.subheader("📊 2022–2026 AI 近期趋势现实对照（规则冻结后运行 · tag=`v0.8-blind-freeze` · 8/8 通过）")
     obs_ai_p = ROOT / "data" / "ai_2022_2026" / "adoption_and_signals.csv"
     if obs_ai_p.exists():
         obs_ai = pd.read_csv(obs_ai_p)
@@ -602,10 +602,12 @@ with tabs[1]:
         ("🚂 内燃机车 E", "diesel_locomotives_1935_1960_seed42.duckdb", "diesel_locomotives_1935_1960.yaml"),
         ("🏭 连铸炼钢 F", "continuous_casting_1965_1995_seed42.duckdb", "continuous_casting_1965_1995.yaml"),
         ("🧬 转基因玉米 G", "ge_corn_1995_2012_seed42.duckdb", "ge_corn_1995_2012.yaml"),
+        ("☎️ 拨号电话 H", "dial_telephone_1920_1965_seed42.duckdb", "dial_telephone_1920_1965.yaml"),
+        ("🧶 机械采棉 I", "cotton_harvester_1948_1970_seed42.duckdb", "cotton_harvester_1948_1970.yaml"),
     ]
-    for row_start in (0, 4):
-        sc_cols = st.columns(4)
-        for ci, (lbl, db_name, cfg_name) in enumerate(sc_items[row_start:row_start + 4]):
+    for row_start in (0, 5):
+        sc_cols = st.columns(5)
+        for ci, (lbl, db_name, cfg_name) in enumerate(sc_items[row_start:row_start + 5]):
             si = row_start + ci
             if sc_cols[ci].button(lbl, use_container_width=True, key=f"sc3d_{si}"):
                 p_db = RUNS_DIR / db_name
@@ -834,12 +836,14 @@ with tabs[3]:
         ("📂 复检 C 拖拉机", "tractors_1910_1960_seed42.duckdb"),
         ("🌽 复检 D 杂交玉米", "hybrid_corn_1930_1960_seed42.duckdb"),
         ("🚂 复检 E 内燃机车", "diesel_locomotives_1935_1960_seed42.duckdb"),
-        ("🏭 真盲测 F 连铸炼钢", "continuous_casting_1965_1995_seed42.duckdb"),
-        ("🧬 真盲测 G 转基因玉米", "ge_corn_1995_2012_seed42.duckdb"),
+        ("🏭 复检 F 连铸炼钢", "continuous_casting_1965_1995_seed42.duckdb"),
+        ("🧬 复检 G 转基因玉米", "ge_corn_1995_2012_seed42.duckdb"),
+        ("☎️ 真盲测 H 拨号电话", "dial_telephone_1920_1965_seed42.duckdb"),
+        ("🧶 真盲测 I 机械采棉", "cotton_harvester_1948_1970_seed42.duckdb"),
     ]
-    for row_start in (0, 4):
-        q_cols = st.columns(4)
-        for ci, (lbl, fname) in enumerate(q_items[row_start:row_start + 4]):
+    for row_start in (0, 5):
+        q_cols = st.columns(5)
+        for ci, (lbl, fname) in enumerate(q_items[row_start:row_start + 5]):
             qi = row_start + ci
             p_db = RUNS_DIR / fname
             if p_db.exists() and q_cols[ci].button(lbl, use_container_width=True, key=f"qload_{qi}"):
@@ -850,7 +854,7 @@ with tabs[3]:
 
     if not has_hist:
         st.info("当前基线为 M1 抽象占位场景（无历史真值数据）。点击上方按钮可一键加载 M2 或盲测历史验证记录。")
-    elif primary_meta.get("blind_test") in ("A", "B", "C", "D", "E", "F", "G"):
+    elif primary_meta.get("blind_test") in ("A", "B", "C", "D", "E", "F", "G", "H", "I"):
         data_dir = ROOT / str(primary_meta["data_dir"])
         with open(CRITERIA_PATH, encoding="utf-8") as f:
             crit = yaml.safe_load(f)
@@ -875,10 +879,14 @@ with tabs[3]:
             obs_col, sim_col = "diesel_locomotive_share", "pen_cap_A_k1"
         elif bt == "F":
             obs_col, sim_col = "continuous_casting_share", "pen_out_A_k1"
-        else:
+        elif bt == "G":
             obs_col, sim_col = "ge_corn_acreage_share", "firm_share_A_k1"
             tot_f = df_eval["firms_A_k0"] + df_eval["firms_A_k1"]
             df_eval["firm_share_A_k1"] = np.where(tot_f > 0, df_eval["firms_A_k1"] / np.maximum(tot_f, 1), np.nan)
+        elif bt == "H":
+            obs_col, sim_col = "dial_telephone_share", "pen_cap_A_k1"
+        else:
+            obs_col, sim_col = "cotton_mech_harvest_share", "pen_out_A_k1"
         ev = evaluate_blind_scenario(df_eval, primary["cfg"], data_dir / "adoption.csv", obs_col, sim_col, crit)
         checks = ev["checks"]
         n_pass = sum(1 for k, v in checks.items() if k != "all_passed" and v)
@@ -914,9 +922,9 @@ with tabs[3]:
         end_y = float(primary_meta.get("end_year", 1940))
         sim_y = start_y + (df0["month"].to_numpy(float) - 1.0) / 12.0
         tot_a = df0["emp_A_k0"] + df0["emp_A_k1"]
-        if bt in ("A", "E"):
+        if bt in ("A", "E", "H"):
             sim_ser = df0["pen_cap_A_k1"].to_numpy(float)
-        elif bt == "F":
+        elif bt in ("F", "I"):
             sim_ser = df0["pen_out_A_k1"].to_numpy(float)
         elif bt == "B":
             sim_ser = np.where(tot_a > 0, df0["emp_A_k1"] / np.maximum(tot_a, 1), np.nan)
