@@ -20,12 +20,14 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from core import World, config_hash, deep_merge, export_scene_json, load_config, record_scene, run, save_duckdb, step
+from core.global_grid import build_drilldown_micro_config, load_global_config, load_global_table, run_global
 from core.perception import regional_tech_share
 from eval.baselines import no_change_baseline, simple_s_curve_extrapolation
 from eval.m3_blind_and_ablation import evaluate_blind_scenario
 from eval.metrics_eval import evaluate_uk_textile, load_uk_textile_data
 from eval.micro_realism import evaluate_micro_realism
 from ui.echarts import render_chart
+from ui.globe3d import render_3d_globe
 from ui.sandbox3d import render_3d_sandbox
 
 CONFIGS_DIR = ROOT / "configs"
@@ -99,6 +101,15 @@ def _execute_run(cfg: dict, seed: int, months: int, name: str) -> dict:
         "elapsed": elapsed,
         "source": "live",
     }
+
+
+@st.cache_data(show_spinner="正在运行 13 经济体 × 8 行业全球投入产出与贸易推演...")
+def _run_global_cached(self_iter: float, months: int, seed: int):
+    g_cfg = load_global_config(CONFIGS_DIR / "global_ai_2022_2026.yaml")
+    g_cfg["tech_wave"]["self_iter"] = float(self_iter)
+    g_cfg["run"]["months"] = int(months)
+    table = load_global_table(ROOT / "data" / "global_icio_onet" / "global_icio_13x8.json")
+    return run_global(g_cfg, table, seed=seed, months=months)
 
 
 @st.cache_data(show_spinner="正在按同配置与同种子生成 3D 沙盘场景帧 (scene_frame v1.0)...")
@@ -255,7 +266,7 @@ _init_session()
 
 # ================================================================ SIDEBAR
 st.sidebar.title("🎛 控制栏")
-cfg_files = sorted(CONFIGS_DIR.glob("*.yaml"))
+cfg_files = sorted(p for p in CONFIGS_DIR.glob("*.yaml") if not p.name.startswith("global_"))
 default_cfg_idx = next((i for i, p in enumerate(cfg_files) if "uk_textile" in p.name), 0)
 cfg_choice = st.sidebar.selectbox("场景配置", cfg_files, index=default_cfg_idx, format_func=lambda p: p.name)
 base_cfg = load_config(cfg_choice)
@@ -411,7 +422,8 @@ k5.metric("配置哈希 / 种子", primary["cfg_hash"][:8],
           delta=f"seed={primary['seed']} · #{primary['final_hash'][:6]}", delta_color="off")
 
 tabs = st.tabs([
-    "🎮 3D 实时沙盘",
+    "🌍 全球 3D 沙盘与热力图 (M4)",
+    "🎮 3D 城镇微沙盘",
     "📈 分支对比与核心曲线",
     "✅ 验证页 (历史叠加与基线)",
     "🧍 个体与地区观察 (时间轴)",
@@ -420,8 +432,167 @@ tabs = st.tabs([
     "💾 DuckDB 与配置详情",
 ])
 
-# ---------------------------------------------------------------- TAB 0: 3D Living Micro-Town Sandbox
+# ---------------------------------------------------------------- TAB 0: M4 Global 3D Earth, IO Heatmap & Micro Drill-Down
 with tabs[0]:
+    gc1, gc2, gc3 = st.columns([2, 2, 1])
+    tier_map = {
+        "关闭 0.0 (2022–2026 近期检验基准)": 0.0,
+        "弱自迭代 0.15": 0.15,
+        "中自迭代 0.35": 0.35,
+        "强自迭代 0.65 (依赖假设)": 0.65,
+    }
+    with gc1:
+        tier_lbl = st.selectbox("AI 自迭代档位 (self_iter)", list(tier_map.keys()), index=0, key="g_tier")
+    with gc2:
+        g_months_lbl = st.selectbox("全球推演窗口", ["48 月 (2022.9–2026.9 现实检验)", "120 月 (2022.9–2032.9 中期推演)"], index=0, key="g_win")
+    with gc3:
+        g_seed = int(st.number_input("全球种子", min_value=0, max_value=999999, value=42, step=1, key="g_seed"))
+
+    g_months = 48 if g_months_lbl.startswith("48") else 120
+    gw = _run_global_cached(tier_map[tier_lbl], g_months, g_seed)
+    render_3d_globe(gw, height=620)
+    st.caption(
+        "🌍 **全球 3D 沙盘说明**：13 经济体（覆盖全球 100% GDP 与 36.6 亿劳动力，基于世界银行 WDI 2023 + OECD ICIO 投入产出结构）× 8 大 ISIC 行业 = **104 个全球节点**。"
+        "鼠标左键拖拽旋转地球、滚轮缩放、点击任意国家立柱或标签查看 8 行业详情；标 `*` 的非美经济体因任务暴露度由美国 O*NET 跨国映射，已显式标注**低可信度**。"
+    )
+
+    # 13x8 Global Interactive Heatmap Matrix
+    st.subheader("🗺 全球 13 经济体 × 8 行业 精确热力矩阵")
+    hm_metric = st.radio(
+        "热力图指标",
+        ["AI 企业渗透率 (%)", "入职招聘挤压 / 就业冲击 (%)", "国民焦虑指数 (×100)"],
+        horizontal=True,
+        key="hm_metric",
+    )
+    c_labels = [
+        f"{c['name_zh']}({c['iso3']}){'' if c['exposure_confidence']=='high' else '*'}"
+        for c in gw.countries
+    ]
+    s_labels = [s["sector_name_zh"] for s in gw.sectors]
+    last_fr = gw.frames[-1]
+    hm_data = []
+    hm_rows = []
+    for ci, c in enumerate(gw.countries):
+        row_exp = {"经济体": c["iso3"], "名称": c["name_zh"], "O*NET可信度": c["exposure_confidence"]}
+        for si, s in enumerate(gw.sectors):
+            nid = ci * gw.S + si
+            if hm_metric.startswith("AI"):
+                v = round(100.0 * last_fr["nodes_adopt"][nid], 1)
+            elif hm_metric.startswith("入职"):
+                v = round(100.0 * last_fr["nodes_squeeze"][nid], 1)
+            else:
+                v = round(100.0 * last_fr["nodes_anx"][nid], 1)
+            hm_data.append([si, ci, v])
+            row_exp[s["sector_code"]] = v
+        hm_rows.append(row_exp)
+    vmax = max(10.0, max(x[2] for x in hm_data))
+    opt_hm = {
+        "title": {"text": f"期末 ({gw.cfg['meta']['start_year'] + (g_months - 1) / 12:.1f} 年) {hm_metric}  (* = 非美低可信度)", "left": 10, "top": 6, "textStyle": {"fontSize": 13.5}},
+        "tooltip": {"position": "top"},
+        "grid": {"left": 122, "right": 30, "top": 48, "bottom": 70},
+        "xAxis": {"type": "category", "data": s_labels, "axisLabel": {"rotate": 24, "fontSize": 10.5}},
+        "yAxis": {"type": "category", "data": c_labels, "axisLabel": {"fontSize": 10.5}},
+        "visualMap": {
+            "min": 0, "max": round(vmax, 1), "calculable": True, "orient": "horizontal", "left": "center", "bottom": 4,
+            "inRange": {"color": ["#0EA5E9", "#34D399", "#FACC15", "#F97316", "#DC2626"]},
+        },
+        "series": [{"name": hm_metric, "type": "heatmap", "data": hm_data, "label": {"show": True, "fontSize": 9.5}}],
+    }
+    render_chart(opt_hm, pd.DataFrame(hm_rows), f"global_cfg={gw.cfg_hash}, seed={gw.seed}, self_iter={gw.self_iter}", "m4_global_heatmap_13x8.csv", height=420, key="g_hm")
+
+    st.divider()
+    # Node Detail & On-Demand Micro 3D Drill-Down (Spec §7 & §8)
+    st.subheader("🔬 节点详情、投入产出传导来源与微观 3D 下钻细推")
+    nd1, nd2, nd3 = st.columns([2, 2, 1])
+    with nd1:
+        pick_ci = st.selectbox("选择国家 / 经济体", range(gw.C), format_func=lambda i: f"{gw.countries[i]['name_zh']} ({gw.countries[i]['iso3']})", key="nd_c")
+    with nd2:
+        pick_si = st.selectbox("选择行业 (ISIC Rev.4)", range(gw.S), index=6, format_func=lambda i: f"{gw.sectors[i]['sector_name_zh']} ({gw.sectors[i]['sector_code']})", key="nd_s")
+    node_idx = pick_ci * gw.S + pick_si
+    n_meta = gw.nodes_meta[node_idx]
+    c_meta = gw.countries[pick_ci]
+    with nd3:
+        st.write("")
+        st.write("")
+        run_drill = st.button("🔬 下钻 3D 小镇", type="primary", use_container_width=True)
+
+    if n_meta["exposure_confidence"] == "high":
+        st.success(f"✅ **可信度与假设**：`{n_meta['key']}` 使用美国原生 O*NET 任务暴露度（`θ={n_meta['theta_ai']:.2f}`, `q={n_meta['q_ai']:.2f}`，高可信度）；当前自迭代档位 `self_iter={gw.self_iter}`。")
+    else:
+        st.warning(
+            f"⚠️ **低可信度提示（按规范必标）**：`{n_meta['key']}` ({c_meta['name_zh']} · {n_meta['sector_zh']}) 的 AI 任务暴露度（`θ={n_meta['theta_ai']:.2f}`）"
+            f"由**美国 O*NET 职业任务映射而来，用于非美经济体可信度较低**；本地工资/贸易结构锚定世界银行 WDI 2023 + OECD ICIO 投入产出表，自迭代档位 `self_iter={gw.self_iter}`。"
+        )
+
+    dm1, dm2, dm3, dm4, dm5 = st.columns(5)
+    dm1.metric("节点企业 AI 渗透", f"{100 * gw.adopt_started[node_idx]:.1f}%", delta=f"已落地投产 {100 * gw.adopt_active[node_idx]:.1f}%", delta_color="off")
+    dm2.metric("旧 / 新技术就业 (千人)", f"{int(gw.emp_old[node_idx]):,} / {int(gw.emp_new[node_idx]):,}", delta=f"再培训 {int(gw.retrain[node_idx]):,} 千人", delta_color="off")
+    dm3.metric("入职招聘挤压指数", f"{100 * gw.hiring_squeeze[node_idx]:.1f}%", delta=f"焦虑 {gw.anxiety[node_idx]:.2f}", delta_color="off")
+    dm4.metric("价格 / 产出变化", f"{gw.price[node_idx]:.2f}× / {gw.output[node_idx] / max(gw.x0[node_idx], 1e-6):.2f}×", delta=f"IO成本传导 {100 * gw.io_cost_shock[node_idx]:+.2f}%", delta_color="off")
+    dm5.metric("2023 增加值 / 就业", f"${n_meta['va_bn']:.0f}B", delta=f"{n_meta['emp_m']:.2f}M 劳动力", delta_color="off")
+
+    props = gw.top_propagation_sources(node_idx, k=6)
+    if props:
+        st.markdown("**主要投入产出与贸易传导来源（来自 104×104 Leontief 矩阵）**")
+        st.dataframe(pd.DataFrame(props).rename(columns={
+            "source_key": "来源节点", "country": "来源国", "sector_zh": "来源行业",
+            "channel": "传导通道", "io_weight": "直接消耗系数 a_ij", "intensity": "传导强度指数",
+        }), use_container_width=True, hide_index=True)
+
+    if run_drill:
+        with st.spinner(f"正在为 {n_meta['key']} 生成 1,600 真实人类个体的 v0.4 微观细推与 3D 小镇场景..."):
+            micro_base = load_config(CONFIGS_DIR / "uk_textile_1780_1860.yaml")
+            d_cfg = build_drilldown_micro_config(micro_base, gw.cfg, gw.table, node_idx, workers=1600, months=max(60, g_months))
+            st.session_state["drill_bundle"] = record_scene(d_cfg, seed=g_seed, months=int(d_cfg["run"]["months"]), max_agents=480)
+            st.session_state["drill_title"] = f"{c_meta['name_zh']} ({n_meta['country']}) × {n_meta['sector_zh']} ({n_meta['sector']})"
+
+    if st.session_state.get("drill_bundle") is not None:
+        st.markdown(f"#### 🏙 节点微观 3D 细推实景：{st.session_state['drill_title']}")
+        render_3d_sandbox(st.session_state["drill_bundle"], height=640)
+
+    # 2022-2026 Reality Check Section
+    st.divider()
+    st.subheader("📊 2022–2026 AI 近期趋势现实对照（规则冻结后运行 · tag=`v0.5-m4-freeze`）")
+    obs_ai_p = ROOT / "data" / "ai_2022_2026" / "adoption_and_signals.csv"
+    if obs_ai_p.exists():
+        obs_ai = pd.read_csv(obs_ai_p)
+        usa_i = next(i for i, c in enumerate(gw.countries) if c["iso3"] == "USA")
+        usa_ict_id = next(n["id"] for n in gw.nodes_meta if n["key"] == "USA.ICT_FIN")
+        usa_con_id = next(n["id"] for n in gw.nodes_meta if n["key"] == "USA.CON")
+        sy_g = float(gw.cfg["meta"]["start_year"])
+        sim_yg = [round(sy_g + (r["month"] - 1) / 12.0, 2) for r in gw.history]
+        usa_all_s = [round(100.0 * r["countries"][usa_i]["adopt_firm"], 2) for r in gw.history]
+        usa_wrk_s = [round(100.0 * r["countries"][usa_i]["worker_use"], 2) for r in gw.history]
+        fr_yg = [round(sy_g + (fr["m"] - 1) / 12.0, 2) for fr in gw.frames]
+        usa_ict_s = [round(100.0 * fr["nodes_adopt"][usa_ict_id], 2) for fr in gw.frames]
+        usa_con_s = [round(100.0 * fr["nodes_adopt"][usa_con_id], 2) for fr in gw.frames]
+
+        def _xy2(xs, ys, sc=1.0):
+            return [[round(float(x), 2), round(float(y) * sc, 2)] for x, y in zip(xs, ys) if pd.notna(y)]
+
+        opt_ai = {
+            "title": {"text": "美国 AI 扩散：冻结规则模拟 vs Census BTOS & Bick-Blandin-Deming (2022–2026)", "left": 10, "top": 8, "textStyle": {"fontSize": 13.5}},
+            "tooltip": {"trigger": "axis"},
+            "legend": {"top": 34, "left": 10, "type": "scroll", "textStyle": {"fontSize": 11}},
+            "grid": {"left": 48, "right": 24, "top": 82, "bottom": 44},
+            "xAxis": {"type": "value", "min": 2022.8, "max": round(sy_g + g_months / 12.0 + 0.1, 1), "name": "年份", "nameLocation": "middle", "nameGap": 25},
+            "yAxis": {"type": "value", "name": "渗透率(%)", "min": 0, "max": 85},
+            "series": [
+                {"name": "模拟·美全行业企业", "type": "line", "showSymbol": False, "itemStyle": {"color": "#2563EB"}, "lineStyle": {"width": 2.4}, "data": _xy2(sim_yg, usa_all_s)},
+                {"name": "模拟·美信息/金融/专业服务", "type": "line", "showSymbol": False, "itemStyle": {"color": "#7C3AED"}, "lineStyle": {"width": 2.3}, "data": _xy2(fr_yg, usa_ict_s)},
+                {"name": "模拟·美员工AI使用", "type": "line", "showSymbol": False, "itemStyle": {"color": "#059669"}, "lineStyle": {"type": "dashed", "width": 1.8}, "data": _xy2(sim_yg, usa_wrk_s)},
+                {"name": "模拟·美建筑业(物理对照)", "type": "line", "showSymbol": False, "itemStyle": {"color": "#64748B"}, "lineStyle": {"type": "dotted", "width": 1.5}, "data": _xy2(fr_yg, usa_con_s)},
+                {"name": "现实·Census BTOS全行业", "type": "scatter", "symbolSize": 10, "itemStyle": {"color": "#DC2626"}, "data": _xy2(obs_ai["year"], obs_ai["btos_us_all_firms"], 100)},
+                {"name": "现实·BTOS信息/专业服务", "type": "scatter", "symbol": "diamond", "symbolSize": 11, "itemStyle": {"color": "#EA580C"}, "data": _xy2(obs_ai["year"], obs_ai["btos_us_ict_prof_firms"], 100)},
+                {"name": "现实·BBD 2024员工周使用", "type": "scatter", "symbol": "triangle", "symbolSize": 12, "itemStyle": {"color": "#059669"}, "data": _xy2(obs_ai["year"], obs_ai["worker_genai_weekly_us"], 100)},
+            ],
+        }
+        render_chart(opt_ai, obs_ai, f"global_cfg={gw.cfg_hash}, seed={gw.seed} | 注：BTOS 于 2025.11 放宽问卷口径至任意业务职能", "m4_ai_2022_2026_reality.csv", height=360, key="m4_rc")
+        with st.expander("📚 2022–2026 现实数据来源清单与原始表（缺失季度显式留空）", expanded=False):
+            st.dataframe(obs_ai, use_container_width=True, hide_index=True)
+
+# ---------------------------------------------------------------- TAB 1: 3D Living Micro-Town Sandbox
+with tabs[1]:
     sc_cols = st.columns(4)
     for si, (lbl, db_name, cfg_name) in enumerate([
         ("🧵 英国纺织 (1780–1860)", "uk_textile_1780_1860_seed42.duckdb", "uk_textile_1780_1860.yaml"),
@@ -463,8 +634,8 @@ with tabs[0]:
             use_container_width=True,
         )
 
-# ---------------------------------------------------------------- TAB 1
-with tabs[1]:
+# ---------------------------------------------------------------- TAB 2: Branch Curves
+with tabs[2]:
     meta_str = " | ".join(
         f"{b['name']}: cfg={b['cfg_hash']}, seed={b['seed']}" for b in branches
     )
@@ -647,8 +818,8 @@ with tabs[1]:
             exp4 = dfc[["month", "mean_anxiety", "mean_threat", "income_gini", "saving_rate_hi_anx", "saving_rate_lo_anx"]]
             render_chart(opt4, exp4, f"{cur['name']} · cfg={cur['cfg_hash']}, seed={cur['seed']}", "m1_emotion_gini.csv", key="c4")
 
-# ---------------------------------------------------------------- TAB 2: Historical Validation Page
-with tabs[2]:
+# ---------------------------------------------------------------- TAB 3: Historical Validation Page
+with tabs[3]:
     q_cols = st.columns(4)
     for qi, (lbl, fname) in enumerate([
         ("📂 M2 英国纺织 (1780–1860)", "uk_textile_1780_1860_seed42.duckdb"),
@@ -915,8 +1086,8 @@ with tabs[2]:
             st.markdown("**`wages_and_productivity.csv`**")
             st.dataframe(wages_df, use_container_width=True, hide_index=True)
 
-# ---------------------------------------------------------------- TAB 3: Individual & Region Snapshot
-with tabs[3]:
+# ---------------------------------------------------------------- TAB 4: Individual & Region Snapshot
+with tabs[4]:
     st.subheader("🧬 真实人类行为拟合评分卡（8 项实证微观定律对照）")
     if "mpc_q1" in df0.columns:
         mr = evaluate_micro_realism(df0)
@@ -1011,8 +1182,8 @@ with tabs[3]:
         st.markdown("**个体微观档案抽样（30 位工人：只读局部信号，无全局上帝视角）**")
         st.dataframe(snap["workers_sample"], use_container_width=True, hide_index=True)
 
-# ---------------------------------------------------------------- TAB 4: Ledger & Determinism
-with tabs[4]:
+# ---------------------------------------------------------------- TAB 5: Ledger & Determinism
+with tabs[5]:
     st.subheader("账本精确整数守恒检验")
     res_cols = ["res_money", "res_loans", "res_goods_max", "res_capital", "res_labor"]
     res_summary = pd.DataFrame([{
@@ -1077,8 +1248,8 @@ with tabs[4]:
         else:
             st.error(f"❌ 确定性不一致：仅匹配 {dc['matched']} / {dc['total']} 个月。")
 
-# ---------------------------------------------------------------- TAB 5: Automated Tests & Audit
-with tabs[5]:
+# ---------------------------------------------------------------- TAB 6: Automated Tests & Audit
+with tabs[6]:
     st.subheader("自动化验收测试（pytest）")
     if st.button("🧪 运行全量 pytest 套件", type="primary"):
         with st.spinner("正在运行 pytest -v（含全规模 600 月守恒与确定性测试，约 35s）..."):
@@ -1112,8 +1283,8 @@ with tabs[5]:
         st.error(f"❌ 发现违规项：{issues}")
     st.dataframe(df_scan, use_container_width=True, hide_index=True)
 
-# ---------------------------------------------------------------- TAB 6: DuckDB & Config
-with tabs[6]:
+# ---------------------------------------------------------------- TAB 7: DuckDB & Config
+with tabs[7]:
     st.subheader("DuckDB 实验记录管理")
     c_s1, c_s2 = st.columns([2, 1])
     with c_s1:

@@ -24,6 +24,15 @@ def _three_bundle() -> tuple[str, str]:
 def _era_theme(meta_name: str) -> dict:
     """Cosmetic-only visual theme selected in the UI layer (never touches core/)."""
     low = (meta_name or "").lower()
+    if "drilldown_" in low or "ai_us_ict" in low:
+        is_modern = any(k in low for k in ("ict", "fin", "mfg_h", "pub", "trd", "ai_"))
+        return {
+            "style": "tech" if is_modern else "agro",
+            "title": f"全球节点下钻 · {meta_name.replace('drilldown_', '')} 3D 微观沙盘",
+            "k0_label": "传统业务岗位 (A.k0)",
+            "k1_label": "AI 赋能园区/企业 (A.k1)",
+            "b0_label": "本国其余部门 (B.k0)",
+        }
     if "it_" in low or "1970" in low:
         return {
             "style": "tech",

@@ -76,6 +76,16 @@ def test_global_grid_conservation_determinism_and_io_propagation():
     assert len(props) >= 3
 
 
+def test_global_grid_zero_tech_steady_state():
+    cfg = _sample_global_cfg()
+    cfg["tech_wave"]["available_from"] = 999
+    gw = run_global(cfg, TABLE_PATH, seed=42, months=24)
+    assert all(r["res_labor"] == 0 for r in gw.history)
+    # With no technology shock, global output must remain strictly at baseline 1.000
+    assert abs(gw.history[-1]["global_output_idx"] - 1.0) < 1e-6
+    assert abs(gw.history[-1]["global_unemp_rate"] - 0.045) < 0.005
+
+
 def test_global_node_drilldown_to_micro_world_conserves():
     cfg = _sample_global_cfg()
     table = load_global_table(TABLE_PATH)

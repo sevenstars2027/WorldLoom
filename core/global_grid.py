@@ -267,8 +267,9 @@ def step_global(gw: GlobalWorld) -> dict:
     trade_gain = gw.tradable * (-trade_elast * (rel_p - 1.0))
     fd_mult = np.clip((gw.price ** (-eps_d)) * (1.0 + trade_gain), 0.55, 2.20)
     fd_cur = gw.fd0 * fd_mult
-    # Leontief output pull from downstream final demand & trade shifts
-    x_target = np.clip(gw.L_mat @ (fd_cur / np.maximum(gw.L_mat @ gw.fd0, 1e-6) * gw.fd0), 0.40 * gw.x0, 2.60 * gw.x0)
+    # Exact Leontief output pull normalized around baseline x0 (guarantees fd_cur == fd0 => x_target == x0)
+    base_lfd = np.maximum(gw.L_mat @ gw.fd0, 1e-6)
+    x_target = np.clip(gw.x0 * (gw.L_mat @ fd_cur) / base_lfd, 0.40 * gw.x0, 2.60 * gw.x0)
     gw.io_demand_shock = (x_target / np.maximum(gw.x0, 1e-6)) - fd_mult
     gw.output = 0.88 * gw.output + 0.12 * x_target
 
