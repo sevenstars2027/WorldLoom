@@ -121,3 +121,26 @@ Only empirically grounded, era-specific configuration inputs drawn from publishe
   1. **True Blind Test D**: **US Hybrid Corn Diffusion (1930–1960)** (`configs/hybrid_corn_1930_1960.yaml`, Griliches 1957 *Econometrica* / USDA — low capital, `theta=0`, `q=1.20`, `org_months=0`, `t50 ≈ 1943`).
   2. **True Blind Test E**: **US Railroad Diesel-Electric Locomotives (1935–1960)** (`configs/diesel_locomotives_1935_1960.yaml`, Mansfield 1961 *Econometrica* / ICC — high sunk steam capital, 3–4× thermal efficiency, `theta=0.45`, `org_months=12`, `t50 ≈ 1952`).
 - **Anti-Overfitting Audit**: Simultaneous `±15%` random perturbation of 8 universal parameters across 5 draws on Blind Test E to confirm stability in a broad economic basin rather than a fragile overfitted point.
+
+### 6.1 Honest Execution Log of `v0.6-blind-freeze` (`commit 93c316d`, 2026-12-23)
+Executed **strictly after** tagging `v0.6-blind-freeze`, with 100% identical universal parameters verified across all 7 micro configs (`eval/blind_and_overfit_suite.py`):
+- **M4 Global + Micro 2022–2026 AI Recent Verification**: **8 / 8 ALL PASSED** (`exact_conservation = 0` global + micro; BTOS MAE `0.0605 < 0.0892` no-change; 2024.75 worker tool use `24.92%` vs Bick-Blandin-Deming `25.0%`; `USA` unemployment change **`+0.58pp < 4.5pp`**; `ICT_FIN` hiring squeeze `0.21` vs physical `0.007` (`30×`); `AE 30.1% > EM 22.1%` with all non-US tagged `low` confidence; active traceable Leontief IO spillovers).
+- **True Blind Test E — US Railroad Diesel-Electric Locomotives (1935–1960, Mansfield 1961 / ICC, 3 unseen seeds)**:
+  - `seed=42`: **9/10** (`t50 = 1953.71` vs `1952.0`, `err = 1.71y`, `MAE = 0.102` vs S-curve `0.045`, Micro **8/8 100.0**).
+  - `seed=43`: **10/10 ALL PASSED** (`t50 = 1951.89` vs `1952.0`, `err = 0.11y`, `MAE = 0.025 < 0.045`, Micro **8/8 100.0**).
+  - `seed=44`: **10/10 ALL PASSED** (`t50 = 1951.78` vs `1952.0`, `err = 0.22y`, `MAE = 0.029 < 0.045`, Micro **8/8 100.0**).
+- **Anti-Overfitting Robustness Audit (`±15%` simultaneous random perturbation of 8 universal params across 5 draws on Blind E)**:
+  - Draw 1: **10/10** (`t50 = 1951.9`, `err = 0.1y`, `MAE = 0.039 < 0.046`, Micro `100.0`)
+  - Draw 2: **9/10** (`t50 = 1954.3`, `err = 2.3y`, `MAE = 0.108`, Micro `100.0`)
+  - Draw 3: **10/10** (`t50 = 1950.8`, `err = 1.2y`, `MAE = 0.030 < 0.046`, Micro `100.0`)
+  - Draw 4: **9/10** (`t50 = 1950.5`, `err = 1.5y`, `MAE = 0.052`, Micro `100.0`)
+  - Draw 5: **9/10** (`t50 = 1952.4`, `err = 0.4y`, `MAE = 0.048`, Micro `100.0`)
+  - **Finding**: All 5 simultaneous `±15%` perturbation draws stay within `0.1–2.3 years` of historical `1952.0` and retain `100.0/100` micro realism, confirming a broad non-overfitted economic basin.
+- **True Blind Test D — US Hybrid Corn (1930–1960, Griliches 1957 / USDA, 3 unseen seeds)**: **FAILED (`5/10`–`6/10` macro; Micro `8/8 100.0`)** — adoption stalled near `0%` until ~1953 and reached only `40.6%` by 1960 (`t50 = NaN` vs `1943.2`, `MAE = 0.397–0.455`).
+  - **Exact Structural Root Cause Diagnosed (zero overfitting / genuine omitted mechanism)**: `core/firms.py:projected_skill()` assumes **zero within-sector skill transferability** when evaluating any new technology `k1`, projecting `h_proj = 0.622` (starting from `entry_skill = 0.30`) against incumbent farmers' `hbar = 0.90`. For a drop-in biological seed innovation (`theta = 0.0`, `train_months = 1`, `org_months = 0`, `q = 1.20`), this creates a phantom `+45%` labor-cost penalty (`c1 = 1.401 > c0 = 1.150`), making a genuinely cost-reducing seed (`c1_transfer = 0.987 < 1.150`) appear unprofitable for 20 years. General literature fix: **Gathmann & Schönberg (2010 *JOLE*) task-specific human-capital transferability** scaled by `train_months` & `theta`.
+- **Calibration & Post-Hoc Regression Summary (`seed=42`)**:
+  - **UK Textile (Calibration)**: **14/14** (`t50 = 1833.6` vs `1830.2`, `MAE = 0.043` vs `0.107`), Micro **8/8 (100.0)**.
+  - **Electrification (Post-Hoc A)**: **10/10** (`t50 = 1911.2` vs `1917.9`, `err = 6.8y`, `MAE = 0.134 < 0.138`), Micro **8/8 (100.0)**.
+  - **IT (Post-Hoc B)**: **9/10** (`t50 = 1994.1` vs `1997.1`, `err = 3.0y`, `MAE = 0.233` vs S-curve `0.210`), Micro **7/8 (97.8)**.
+  - **Tractors (Post-Hoc C)**: **8/10** (`t50 = 1954.8` vs `1950.9`, `err = 3.9y`, `MAE = 0.165` vs S-curve `0.114`), Micro **7/8 (97.4)**.
+- **Status**: Paused per §9 blind-test protocol to report transparently to the user before deciding whether to implement Gathmann-Schönberg task-skill transferability + freeze `v0.7-blind-freeze` with new unseen literature blind tests, or proceed to M5.
