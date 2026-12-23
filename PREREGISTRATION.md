@@ -161,3 +161,28 @@ Executed **strictly after** tagging `v0.6-blind-freeze`, with 100% identical uni
   1. **True Blind Test F (Heavy-Industry Capital Replacement)**: **US Continuous Casting in Steelmaking (1965–1995)** (`configs/continuous_casting_1965_1995.yaml`, AISI / IISI WorldSteel / U.S. Congress OTA 1980 — heavy brownfield capital `kappa=9.0`, `org_months=18`, `theta=0.35`, `q=1.12`, `m: 0.14→0.08`, `t50 = 1986.1`, evaluated on `pen_out_A_k1`).
   2. **True Blind Test G (Compatible Low-Training Innovation)**: **US Genetically Engineered (All-GE) Corn (1995–2012)** (`configs/ge_corn_1995_2012.yaml`, USDA-ERS / NASS June Agricultural Surveys / Fernandez-Cornejo — drop-in biotech seed `train_months=1`, `org_months=0`, `theta=0.12`, `q=1.12`, `kappa=1.8`, modern media+internet channels, `t50 = 2004.6`, evaluated on `firm_share_A_k1`).
 - **Anti-Overfitting Robustness Audit**: Simultaneous `±15%` random perturbation of **9 universal parameters** (now including `skill_transfer_tau`) across **5 draws on Blind F** AND **5 draws on Blind G** to prove stability across both industrial-replacement and compatible-innovation basins.
+
+### 7.1 Honest Execution Log of `v0.7-blind-freeze` (`commit 1345a2a`, 2026-12-23)
+Executed **strictly after** tagging `v0.7-blind-freeze`, with **100% identical universal parameters verified across all 9 micro configs** (`eval/blind_and_overfit_suite.py`):
+- **Post-Hoc Diagnosis Confirmation — US Hybrid Corn (1930–1960, Griliches 1957, ZERO retuning on Corn)**:
+  - Jumped from `v0.6` (`5/10`, `t50 = NaN`, `MAE = 0.397`) to **`10 / 10 ALL PASSED`** (`t50 = 1943.33` vs real `1943.20`, **error `0.13y`**, `MAE = 0.060 < S-curve 0.133`, Micro **`8/8 100.0`**), confirming our theoretical Gathmann-Schönberg skill-transfer diagnosis with zero parameter tuning on corn.
+- **True Blind Test F — US Continuous Casting Steel (1965–1995, AISI / WorldSteel / OTA 1980, 3 unseen seeds)**:
+  - `seed=42`: **`9/10`** (`t50 = 1984.77` vs `1986.08`, **err `1.31y`**, `MAE = 0.065`, Micro **`8/8 100.0`**)
+  - `seed=43`: **`9/10`** (`t50 = 1982.28` vs `1986.08`, **err `3.80y`**, `MAE = 0.106`, Micro **`8/8 100.0`**)
+  - `seed=44`: **`9/10`** (`t50 = 1981.83` vs `1986.08`, **err `4.25y`**, `MAE = 0.113`, Micro **`8/8 100.0`**)
+  - *Honest note*: Passed 9/10 on all 3 seeds (exact conservation `0`, inflection within `1.3–4.2y`, beats no-change by >5×, all labor/productivity/inequality/saving directions passed, Micro `100.0`); the sole missed check was `beats_s_curve` because the AISI 7-point steel curve follows an unusually exact logistic whose early-fit S-curve baseline itself has `MAE = 0.032`.
+- **True Blind Test G — US Genetically Engineered Corn (1995–2012, USDA-ERS / NASS, 3 unseen seeds)**:
+  - `seed=42`: **`9/10`** (`t50 = 2002.65` vs `2004.60`, **err `1.95y`**, **`MAE = 0.100 < S-curve 0.202`**, Micro **`8/8 100.0`**; sole missed item `direction_wage_divergence` — theoretically expected for low-displacement `theta=0.12` compatible seed)
+  - `seed=43`: **`9/10`** (`t50 = 2001.81` vs `2004.60`, **err `2.79y`**, **`MAE = 0.111 < S-curve 0.202`**, Micro **`8/8 100.0`**; sole missed item `direction_wage_divergence`)
+  - `seed=44`: **`10/10 ALL PASSED`** (`t50 = 2002.08` vs `2004.60`, **err `2.52y`**, **`MAE = 0.107 < S-curve 0.202`**, Micro **`8/8 100.0`**)
+- **M4 Global + Micro 2022–2026 AI Verification**: **`8 / 8 ALL PASSED`** (`USA unemp +0.58pp < 4.5pp`, Worker 2024.75 `24.92%` vs `25.0%`, BTOS MAE `0.0605 < 0.0892`, ICT squeeze `30×`, exact conservation `0`).
+- **Dual-Regime Anti-Overfitting Robustness Audit (`±15%` simultaneous random perturbation of 9 universal params, 10 draws total)**:
+  - **Blind F (Steel, 5 draws)**: All 5 draws stay within **`0.3–3.9 years`** of `1986.1` (`MAE 0.073–0.122`), Micro **`100.0/100`** on all 5 draws.
+  - **Blind G (GE Corn, 5 draws)**: All 5 draws stay within **`0.0–2.9 years`** of `2004.6`, **all 5 crush the S-curve baseline (`MAE 0.039–0.139 < 0.202`)**, Micro **`100.0/100`** on all 5 draws.
+- **Calibration & Post-Hoc Regression Summary (`seed=42`, exact conservation `0` everywhere)**:
+  - **UK Textile (Calibration)**: **14/14** (`t50 = 1833.4` vs `1830.2`, `MAE = 0.038 < 0.107`), Micro **8/8 (100.0)**.
+  - **Electrification A**: **10/10** (`t50 = 1910.9` vs `1917.9`, `MAE = 0.131 < 0.138`), Micro **7/8 (99.7)**.
+  - **IT B**: **9/10** (`t50 = 1992.9` vs `1997.1`, `err = 4.2y`), Micro **7/8 (97.7)**.
+  - **Tractors C**: **8/10** (`t50 = 1955.9` vs `1950.9`, `err = 5.0y`), Micro **7/8 (97.3)**.
+  - **Hybrid Corn D**: **10/10** (`t50 = 1943.3` vs `1943.2`, `err = 0.1y`, `MAE = 0.060 < 0.133`), Micro **8/8 (100.0)**.
+  - **Diesel Rail E**: **9/10** (`t50 = 1952.6` vs `1952.0`, `err = 0.6y`), Micro **8/8 (100.0)**.

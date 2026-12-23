@@ -552,7 +552,7 @@ with tabs[0]:
 
     # 2022-2026 Reality Check Section
     st.divider()
-    st.subheader("📊 2022–2026 AI 近期趋势现实对照（规则冻结后运行 · tag=`v0.6-blind-freeze` · 8/8 通过）")
+    st.subheader("📊 2022–2026 AI 近期趋势现实对照（规则冻结后运行 · tag=`v0.7-blind-freeze` · 8/8 通过）")
     obs_ai_p = ROOT / "data" / "ai_2022_2026" / "adoption_and_signals.csv"
     if obs_ai_p.exists():
         obs_ai = pd.read_csv(obs_ai_p)
@@ -593,23 +593,28 @@ with tabs[0]:
 
 # ---------------------------------------------------------------- TAB 1: 3D Living Micro-Town Sandbox
 with tabs[1]:
-    sc_cols = st.columns(6)
-    for si, (lbl, db_name, cfg_name) in enumerate([
+    sc_items = [
         ("🧵 英国纺织", "uk_textile_1780_1860_seed42.duckdb", "uk_textile_1780_1860.yaml"),
         ("⚡ 电气化 A", "electrification_1880_1940_seed42.duckdb", "electrification_1880_1940.yaml"),
         ("💻 信息 IT B", "it_1970_2010_seed42.duckdb", "it_1970_2010.yaml"),
         ("🚜 拖拉机 C", "tractors_1910_1960_seed42.duckdb", "tractors_1910_1960.yaml"),
         ("🌽 杂交玉米 D", "hybrid_corn_1930_1960_seed42.duckdb", "hybrid_corn_1930_1960.yaml"),
         ("🚂 内燃机车 E", "diesel_locomotives_1935_1960_seed42.duckdb", "diesel_locomotives_1935_1960.yaml"),
-    ]):
-        if sc_cols[si].button(lbl, use_container_width=True, key=f"sc3d_{si}"):
-            p_db = RUNS_DIR / db_name
-            loaded = _load_duckdb_run(p_db)
-            if loaded is None:
-                c_tmp = load_config(CONFIGS_DIR / cfg_name)
-                loaded = _execute_run(c_tmp, seed=42, months=int(c_tmp["run"]["months"]), name=lbl)
-            st.session_state["branches"][0] = loaded
-            st.rerun()
+        ("🏭 连铸炼钢 F", "continuous_casting_1965_1995_seed42.duckdb", "continuous_casting_1965_1995.yaml"),
+        ("🧬 转基因玉米 G", "ge_corn_1995_2012_seed42.duckdb", "ge_corn_1995_2012.yaml"),
+    ]
+    for row_start in (0, 4):
+        sc_cols = st.columns(4)
+        for ci, (lbl, db_name, cfg_name) in enumerate(sc_items[row_start:row_start + 4]):
+            si = row_start + ci
+            if sc_cols[ci].button(lbl, use_container_width=True, key=f"sc3d_{si}"):
+                p_db = RUNS_DIR / db_name
+                loaded = _load_duckdb_run(p_db)
+                if loaded is None:
+                    c_tmp = load_config(CONFIGS_DIR / cfg_name)
+                    loaded = _execute_run(c_tmp, seed=42, months=int(c_tmp["run"]["months"]), name=lbl)
+                st.session_state["branches"][0] = loaded
+                st.rerun()
 
     scene_bundle = _load_or_build_scene(
         json.dumps(primary["cfg"], sort_keys=True),
@@ -822,25 +827,30 @@ with tabs[2]:
 
 # ---------------------------------------------------------------- TAB 3: Historical Validation Page
 with tabs[3]:
-    q_cols = st.columns(6)
-    for qi, (lbl, fname) in enumerate([
+    q_items = [
         ("📂 M2 英国纺织", "uk_textile_1780_1860_seed42.duckdb"),
         ("📂 复检 A 电气化", "electrification_1880_1940_seed42.duckdb"),
         ("📂 复检 B 信息IT", "it_1970_2010_seed42.duckdb"),
         ("📂 复检 C 拖拉机", "tractors_1910_1960_seed42.duckdb"),
-        ("🌽 真盲测 D 玉米", "hybrid_corn_1930_1960_seed42.duckdb"),
-        ("🚂 真盲测 E 机车", "diesel_locomotives_1935_1960_seed42.duckdb"),
-    ]):
-        p_db = RUNS_DIR / fname
-        if p_db.exists() and q_cols[qi].button(lbl, use_container_width=True, key=f"qload_{qi}"):
-            loaded = _load_duckdb_run(p_db)
-            if loaded:
-                st.session_state["branches"][0] = loaded
-                st.rerun()
+        ("🌽 复检 D 杂交玉米", "hybrid_corn_1930_1960_seed42.duckdb"),
+        ("🚂 复检 E 内燃机车", "diesel_locomotives_1935_1960_seed42.duckdb"),
+        ("🏭 真盲测 F 连铸炼钢", "continuous_casting_1965_1995_seed42.duckdb"),
+        ("🧬 真盲测 G 转基因玉米", "ge_corn_1995_2012_seed42.duckdb"),
+    ]
+    for row_start in (0, 4):
+        q_cols = st.columns(4)
+        for ci, (lbl, fname) in enumerate(q_items[row_start:row_start + 4]):
+            qi = row_start + ci
+            p_db = RUNS_DIR / fname
+            if p_db.exists() and q_cols[ci].button(lbl, use_container_width=True, key=f"qload_{qi}"):
+                loaded = _load_duckdb_run(p_db)
+                if loaded:
+                    st.session_state["branches"][0] = loaded
+                    st.rerun()
 
     if not has_hist:
         st.info("当前基线为 M1 抽象占位场景（无历史真值数据）。点击上方按钮可一键加载 M2 或盲测历史验证记录。")
-    elif primary_meta.get("blind_test") in ("A", "B", "C", "D", "E"):
+    elif primary_meta.get("blind_test") in ("A", "B", "C", "D", "E", "F", "G"):
         data_dir = ROOT / str(primary_meta["data_dir"])
         with open(CRITERIA_PATH, encoding="utf-8") as f:
             crit = yaml.safe_load(f)
@@ -861,8 +871,14 @@ with tabs[3]:
             obs_col, sim_col = "hybrid_corn_acreage_share", "firm_share_A_k1"
             tot_f = df_eval["firms_A_k0"] + df_eval["firms_A_k1"]
             df_eval["firm_share_A_k1"] = np.where(tot_f > 0, df_eval["firms_A_k1"] / np.maximum(tot_f, 1), np.nan)
-        else:
+        elif bt == "E":
             obs_col, sim_col = "diesel_locomotive_share", "pen_cap_A_k1"
+        elif bt == "F":
+            obs_col, sim_col = "continuous_casting_share", "pen_out_A_k1"
+        else:
+            obs_col, sim_col = "ge_corn_acreage_share", "firm_share_A_k1"
+            tot_f = df_eval["firms_A_k0"] + df_eval["firms_A_k1"]
+            df_eval["firm_share_A_k1"] = np.where(tot_f > 0, df_eval["firms_A_k1"] / np.maximum(tot_f, 1), np.nan)
         ev = evaluate_blind_scenario(df_eval, primary["cfg"], data_dir / "adoption.csv", obs_col, sim_col, crit)
         checks = ev["checks"]
         n_pass = sum(1 for k, v in checks.items() if k != "all_passed" and v)
@@ -900,6 +916,8 @@ with tabs[3]:
         tot_a = df0["emp_A_k0"] + df0["emp_A_k1"]
         if bt in ("A", "E"):
             sim_ser = df0["pen_cap_A_k1"].to_numpy(float)
+        elif bt == "F":
+            sim_ser = df0["pen_out_A_k1"].to_numpy(float)
         elif bt == "B":
             sim_ser = np.where(tot_a > 0, df0["emp_A_k1"] / np.maximum(tot_a, 1), np.nan)
         else:
