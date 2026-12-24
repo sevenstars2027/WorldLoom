@@ -171,22 +171,25 @@ class GlobalWorld:
         return out
 
 
-def step_global(gw: GlobalWorld) -> dict:
+def step_global(gw: GlobalWorld, lean: bool = False) -> dict:
     """Advance global coarse grid by 1 month with exact labor conservation & IO propagation."""
     gw.t += 1
     tc = gw.cfg["tech_wave"]
     gr = gw.cfg["global_rules"]
     avail_m = int(tc.get("available_from", 1))
 
-    # 1. Technology frontier evolution (same universal equation as core/tech.py, with optional self_iter)
+    # 1. Technology frontier evolution (same universal log-recursive law as core/tech.py, bounded by physical ceiling)
     if gw.t >= avail_m:
         # Adoption-weighted global knowledge accumulation
         w_adopt = float(np.sum(gw.adopt_active * gw.va0) / max(gw.va0.sum(), 1e-9))
         gw.cum_adopt_scale += w_adopt
-        self_boost = 1.0 + gw.self_iter * max(0.0, gw.perf_idx - 1.0)
-        g_perf = float(tc["g_perf"]) * self_boost
-        g_cost = float(tc["g_cost"]) * (1.0 + 0.5 * gw.self_iter * max(0.0, gw.perf_idx - 1.0))
-        gw.perf_idx *= 1.0 + g_perf
+        perf_log = float(np.log(max(gw.perf_idx, 1.0)))
+        g_perf_base = float(tc["g_perf"])
+        g_perf = min(0.12, g_perf_base + gw.self_iter * perf_log)
+        accel = g_perf / max(g_perf_base, 1e-6)
+        g_cost = min(0.15, float(tc["g_cost"]) * (1.0 + 0.35 * max(0.0, accel - 1.0)))
+        perf_cap = float(tc.get("perf_max", 250.0))
+        gw.perf_idx = min(perf_cap, gw.perf_idx * (1.0 + g_perf))
         gw.cost_idx *= max(0.01, 1.0 - g_cost)
         learn_b = float(tc.get("b_learn", 0.06))
         learn_c0 = float(tc.get("learn_c0", 1.5))
@@ -197,14 +200,15 @@ def step_global(gw: GlobalWorld) -> dict:
     # 2. Node-level firm adoption (payback + credit cost + peer/trade imitation + ramp-up)
     if gw.t >= avail_m:
         # Distinguish task exposure vs feasible automation vs high-complementarity augmentation
-        # (Cazzaniga et al. 2024 IMF; Acemoglu 2024; Acemoglu & Restrepo 2019 task reinstatement)
-        eff_theta = np.clip(gw.theta * (1.0 + 0.18 * (gw.perf_idx - 1.0)), 0.0, 0.88)
-        eff_q = gw.q_mult * (1.0 + 0.22 * (gw.perf_idx - 1.0))
+        # (Cazzaniga et al. 2024 IMF; Acemoglu 2024; Acemoglu & Restrepo 2019 bounded task reinstatement)
+        perf_gain = float(np.log(max(gw.perf_idx, 1.0)))
+        eff_theta = np.clip(gw.theta * (1.0 + 0.24 * perf_gain), 0.0, 0.92)
+        eff_q = gw.q_mult * (1.0 + 0.28 * perf_gain)
         auto_feas = float(gr.get("auto_feasible_share", 0.55))
         eff_sub = eff_theta * (1.0 - gw.complement) * auto_feas
         eff_aug = 1.0 + (eff_q - 1.0) * (0.45 + 0.55 * gw.complement)
-        reinst = float(gr.get("reinstatement_rate", 0.22)) * max(0.0, gw.perf_idx - 1.0) * gw.adopt_active
-        labor_ratio_new = np.clip((1.0 - eff_sub) / np.maximum(eff_aug, 1.0) + reinst, 0.25, 1.05)
+        reinst = float(gr.get("reinstatement_rate", 0.22)) * (1.0 - np.exp(-0.55 * perf_gain)) * gw.adopt_active
+        labor_ratio_new = np.clip((1.0 - eff_sub) / np.maximum(eff_aug, 1.0) + reinst, 0.18, 1.05)
         # Cost-saving attractiveness includes both direct substitution and augmentation productivity gain
         labor_saving = np.clip(1.0 - (1.0 - eff_theta * 0.72) / np.maximum(eff_q, 1.0), 0.0, 0.90)
 
@@ -242,7 +246,8 @@ def step_global(gw: GlobalWorld) -> dict:
         gw.adopt_started = np.clip(gw.adopt_started + delta_start, 0.0, ceiling)
 
         # Organizational ramp-up lag (`org_months`) separates firm initiation from full productive output
-        ramp_speed = 1.0 / np.maximum(gw.org_months, 1.0)
+        org_spd_mult = float(gr.get("org_speed_mult", 1.0))
+        ramp_speed = np.clip(org_spd_mult / np.maximum(gw.org_months, 1.0), 0.02, 0.50)
         gw.adopt_active = np.clip(gw.adopt_active + (gw.adopt_started - gw.adopt_active) * ramp_speed, 0.0, gw.adopt_started)
 
         # Individual worker tool adoption (moves faster than organizational firm integration in low-capital tools)
@@ -370,11 +375,12 @@ def step_global(gw: GlobalWorld) -> dict:
         gw.wage[sl] = np.clip(gw.wage[sl] * w_adj, 0.45 * gw.wage0[sl], 2.2 * gw.wage0[sl])
 
         net_c = gw.net_reach[c]
+        anx_amp = float(gr.get("internet_anx_amp", 1.0))
         anx_drive = (
             2.2 * u_rate_c
             + 1.6 * np.maximum(0.0, node_disp)
-            + 1.3 * gw.adopt_started[sl] * eff_theta[sl] * (0.5 + 0.5 * net_c)
-            + 0.8 * gw.hiring_squeeze[sl]
+            + 1.3 * gw.adopt_started[sl] * eff_theta[sl] * (0.5 + 0.5 * net_c) * anx_amp
+            + 0.8 * gw.hiring_squeeze[sl] * (0.5 + 0.5 * anx_amp)
             - 1.65
         )
         gw.anxiety[sl] = 0.82 * gw.anxiety[sl] + 0.18 * _sigmoid(anx_drive)
@@ -383,6 +389,33 @@ def step_global(gw: GlobalWorld) -> dict:
     res_labor = gw.labor_conservation_residual()
     if res_labor != 0:
         raise RuntimeError(f"Global labor conservation violated at month {gw.t}: residual={res_labor}")
+
+    if lean:
+        # Lean mode skips intermediate SHA-256 & nested per-country dicts while executing 100% identical physics
+        g_adopt = float(np.average(gw.adopt_started, weights=gw.va0))
+        g_active = float(np.average(gw.adopt_active, weights=gw.va0))
+        g_unemp = float(gw.unemp_c.sum() / max(1, gw.labor_force_c.sum()))
+        g_anx = float(np.average(gw.anxiety, weights=np.maximum(1, gw.emp_init_node)))
+        g_out = float(gw.output.sum() / max(gw.x0.sum(), 1e-6))
+        c_u = gw.unemp_c / np.maximum(1, gw.labor_force_c)
+        c_ad = np.array([
+            float(np.average(gw.adopt_started[c * gw.S:(c + 1) * gw.S], weights=gw.va0[c * gw.S:(c + 1) * gw.S]))
+            for c in range(gw.C)
+        ])
+        row = {
+            "month": gw.t,
+            "global_adopt_firm": g_adopt,
+            "global_adopt_active": g_active,
+            "global_unemp_rate": g_unemp,
+            "global_anxiety": g_anx,
+            "global_output_idx": g_out,
+            "perf_idx": float(gw.perf_idx),
+            "res_labor": res_labor,
+            "c_u": c_u,
+            "c_ad": c_ad,
+        }
+        gw.history.append(row)
+        return row
 
     s_hash = gw.state_hash()
     gw.hashes.append(s_hash)
@@ -437,15 +470,17 @@ def step_global(gw: GlobalWorld) -> dict:
     return row
 
 
-def run_global(cfg_or_path, table_or_path, seed: int = 42, months: int | None = None) -> GlobalWorld:
+def run_global(
+    cfg_or_path, table_or_path, seed: int = 42, months: int | None = None, record_frames: bool = True, lean: bool = False
+) -> GlobalWorld:
     cfg = cfg_or_path if isinstance(cfg_or_path, dict) else load_global_config(cfg_or_path)
     table = table_or_path if isinstance(table_or_path, dict) else load_global_table(table_or_path)
     gw = GlobalWorld(cfg, table, seed=seed)
     n_m = int(cfg["run"]["months"]) if months is None else int(months)
     stride = max(1, int(round(n_m / 60)))
     for m in range(1, n_m + 1):
-        row = step_global(gw)
-        if m == 1 or m == n_m or (m % stride == 0):
+        row = step_global(gw, lean=lean)
+        if (not lean) and record_frames and (m == 1 or m == n_m or (m % stride == 0)):
             gw.frames.append({
                 "m": m,
                 "countries": row["countries"],

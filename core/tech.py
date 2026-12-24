@@ -46,8 +46,8 @@ class TechTable:
 
     def update(self, t: int) -> None:
         avail = self.available(t)
-        rate = self.g_perf + self.self_iter * np.log(self.perf_index)
-        self.perf_index = np.where(avail, self.perf_index * (1.0 + rate), self.perf_index)
+        rate = np.minimum(0.12, self.g_perf + self.self_iter * np.log(np.maximum(self.perf_index, 1.0)))
+        self.perf_index = np.where(avail, np.minimum(250.0, self.perf_index * (1.0 + rate)), self.perf_index)
         self.ell = self.ell0 / self.perf_index
         age = np.maximum(0, t - self.available_from)
         learn = ((self.cum_install + self.learn_c0) / self.learn_c0) ** (-self.b_learn)

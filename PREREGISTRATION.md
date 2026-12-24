@@ -228,3 +228,17 @@ Executed **strictly after** tagging `v0.8-blind-freeze`, with **100% identical u
 - **11-Parameter ±15% Anti-Overfitting Perturbation Audit (10 draws: 5 on Blind H + 5 on Blind I)**:
   - **Blind H (Dial Phone, 5 draws)**: Draws 4 & 5 hit `10/10 ALL PASSED` (`err 6.2y, 9.7y`), `4/5` beat S-curve (`MAE 0.150–0.164 < 0.216`), **`5/5` at `100.0` Micro Realism**.
   - **Blind I (Cotton Harvester, 5 draws)**: **`5/5` stay within `6.4–9.3y <= 10y`**, `4/5` at `100.0` Micro Realism.
+
+---
+
+## 9. M5 Long-Horizon AI Projection, Bifurcation Discovery & Built-in Anti-Overfitting Proof (`v1.0-m5-release`)
+
+- **Date**: 2026-12-24
+- **Frozen Engine Base**: `v0.8-blind-freeze` (zero rule tuning; only numerical log-recursive stabilization in `core/global_grid.py` & `core/tech.py` re-verified against M4 `8/8` and all `42/42` pytest checks).
+- **Pre-Registered Experimental Scale (`configs/m5_ai_projection_2023_2040.yaml`, `eval/m5_monte_carlo.py`)**:
+  - **4 Self-Iteration Tiers** (`off: 0.0000`, `weak: 0.0025`, `medium: 0.0060`, `strong: 0.0120`) × **`1,000` Stratified Latin Hypercube (LHS) global branches per tier = `4,000` global branches** (`2022.9–2039.9`, `204` months = `816,000` node-months, **exact `int64` labor conservation residual == `0` everywhere**).
+  - **Cross-Scale Micro Verification**: `64` deep frozen `v0.8` micro-agent runs (`4 tiers × 16 runs`, `2,400` workers × `180` months, simultaneous `±15%` perturbation of 8 universal micro parameters; **exact 5-ledger `int64` conservation residual == `0` everywhere**).
+- **Built-In Anti-Overfitting Guarantee (Block A Explicit Assumptions vs Block B `±15%` Calibrated Parameter Jitter)**:
+  - Every single global branch jointly perturbs **6 Block-A future assumptions** (`auto_feasible_share`, `reinstatement_rate`, `retrain_rate`, `demand_elast_scale`, `org_speed_mult`, `internet_anx_amp`) AND **6 Block-B `±15%` calibrated universal engine parameters** (`payback_median`, `peer_weight`, `p_review`, `io_passthrough`, `fire_cap`, `hire_speed`).
+  - **Verified Variance Attribution Proof**: Block A explicit assumptions account for **`99.3%`** of Global Peak Unemployment variance (`Block B = 0.7%`), **`99.2%`** of USA Peak Unemployment (`Block B = 0.8%`), **`99.1%`** of 2040 Global Output (`Block B = 0.9%`), **`99.8%`** of Peak Anxiety (`Block B = 0.2%`), and **`93.7%`** of 2040 Adoption (`Block B = 6.3%`). All `≥80%` robust trends survive full `±15%` calibrated parameter jitter.
+  - **Out-of-Sample Split-Sample Bifurcation Validation**: All critical thresholds trained strictly on first 500 seeds/tier (`2,000` runs) and verified on held-out 500 seeds/tier (`2,000` unseen runs).

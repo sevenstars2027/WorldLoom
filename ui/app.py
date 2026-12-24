@@ -24,10 +24,12 @@ from core.global_grid import build_drilldown_micro_config, load_global_config, l
 from core.perception import regional_tech_share
 from eval.baselines import no_change_baseline, simple_s_curve_extrapolation
 from eval.m3_blind_and_ablation import evaluate_blind_scenario
+from eval.m5_monte_carlo import apply_m5_global_sample
 from eval.metrics_eval import evaluate_uk_textile, load_uk_textile_data
 from eval.micro_realism import evaluate_micro_realism
 from ui.echarts import render_chart
 from ui.globe3d import render_3d_globe
+from ui.m5_panel import render_m5_tab
 from ui.sandbox3d import render_3d_sandbox
 
 CONFIGS_DIR = ROOT / "configs"
@@ -266,7 +268,7 @@ _init_session()
 
 # ================================================================ SIDEBAR
 st.sidebar.title("🎛 控制栏")
-cfg_files = sorted(p for p in CONFIGS_DIR.glob("*.yaml") if not p.name.startswith("global_"))
+cfg_files = sorted(p for p in CONFIGS_DIR.glob("*.yaml") if not p.name.startswith(("global_", "m5_")))
 default_cfg_idx = next((i for i, p in enumerate(cfg_files) if "uk_textile" in p.name), 0)
 cfg_choice = st.sidebar.selectbox("场景配置", cfg_files, index=default_cfg_idx, format_func=lambda p: p.name)
 base_cfg = load_config(cfg_choice)
@@ -422,7 +424,8 @@ k5.metric("配置哈希 / 种子", primary["cfg_hash"][:8],
           delta=f"seed={primary['seed']} · #{primary['final_hash'][:6]}", delta_color="off")
 
 tabs = st.tabs([
-    "🌍 全球 3D 沙盘与热力图 (M4)",
+    "🌍 全球 3D 沙盘与热力图 (M4/M5)",
+    "🔮 M5 AI 未来推演与分叉观测台",
     "🎮 3D 城镇微沙盘",
     "📈 分支对比与核心曲线",
     "✅ 验证页 (历史叠加与基线)",
@@ -432,24 +435,46 @@ tabs = st.tabs([
     "💾 DuckDB 与配置详情",
 ])
 
-# ---------------------------------------------------------------- TAB 0: M4 Global 3D Earth, IO Heatmap & Micro Drill-Down
+# ---------------------------------------------------------------- TAB 0: M4/M5 Global 3D Earth, IO Heatmap & Micro Drill-Down
 with tabs[0]:
-    gc1, gc2, gc3 = st.columns([2, 2, 1])
-    tier_map = {
-        "关闭 0.0 (2022–2026 近期检验基准)": 0.0,
-        "弱自迭代 0.15": 0.15,
-        "中自迭代 0.35": 0.35,
-        "强自迭代 0.65 (依赖假设)": 0.65,
-    }
-    with gc1:
-        tier_lbl = st.selectbox("AI 自迭代档位 (self_iter)", list(tier_map.keys()), index=0, key="g_tier")
-    with gc2:
-        g_months_lbl = st.selectbox("全球推演窗口", ["48 月 (2022.9–2026.9 现实检验)", "120 月 (2022.9–2032.9 中期推演)"], index=0, key="g_win")
-    with gc3:
-        g_seed = int(st.number_input("全球种子", min_value=0, max_value=999999, value=42, step=1, key="g_seed"))
+    replay_br = st.session_state.get("m5_replay_branch")
+    if replay_br is not None:
+        rb_c1, rb_c2 = st.columns([4, 1])
+        rb_c1.info(
+            f"🔮 **正在位级回放 M5 蒙特卡洛分支**：档位 `{replay_br['tier'].upper()}` (`self_iter={replay_br['self_iter']}`) · "
+            f"`seed={replay_br['seed']}` · `cfg={replay_br['cfg_hash'][:10]}` · 峰值全球失业 `{replay_br['peak_g_u_pct']:.2f}%` · 2040 产出 `{replay_br['end_g_out']:.2f}×`"
+        )
+        if rb_c2.button("↩ 退出分支回放", use_container_width=True, key="clear_m5_replay"):
+            st.session_state["m5_replay_branch"] = None
+            st.rerun()
+        g_base = load_global_config(CONFIGS_DIR / "global_ai_2022_2026.yaml")
+        g_tbl = load_global_table(ROOT / g_base["meta"]["table_path"])
+        g_cfg_rep = apply_m5_global_sample(g_base, float(replay_br["self_iter"]), replay_br["params"], months=204)
+        g_months = 204
+        g_seed = int(replay_br["seed"])
+        gw = run_global(g_cfg_rep, g_tbl, seed=g_seed, months=204)
+    else:
+        gc1, gc2, gc3 = st.columns([2, 2, 1])
+        tier_map = {
+            "关闭 0.000 (2022–2026 近期检验基准)": 0.0,
+            "弱自迭代 0.0025": 0.0025,
+            "中自迭代 0.0060": 0.0060,
+            "强自迭代 0.0120 (依赖假设)": 0.0120,
+        }
+        with gc1:
+            tier_lbl = st.selectbox("AI 自迭代档位 (self_iter)", list(tier_map.keys()), index=0, key="g_tier")
+        with gc2:
+            g_months_lbl = st.selectbox(
+                "全球推演窗口",
+                ["48 月 (2022.9–2026.9 现实检验)", "120 月 (2022.9–2032.9 中期推演)", "204 月 (2022.9–2039.9 M5 远期推演)"],
+                index=0,
+                key="g_win",
+            )
+        with gc3:
+            g_seed = int(st.number_input("全球种子", min_value=0, max_value=999999, value=42, step=1, key="g_seed"))
 
-    g_months = 48 if g_months_lbl.startswith("48") else 120
-    gw = _run_global_cached(tier_map[tier_lbl], g_months, g_seed)
+        g_months = 48 if g_months_lbl.startswith("48") else (120 if g_months_lbl.startswith("120") else 204)
+        gw = _run_global_cached(tier_map[tier_lbl], g_months, g_seed)
     render_3d_globe(gw, height=620)
     st.caption(
         "🌍 **全球 3D 沙盘说明**：13 经济体（覆盖全球 100% GDP 与 36.6 亿劳动力，基于世界银行 WDI 2023 + OECD ICIO 投入产出结构）× 8 大 ISIC 行业 = **104 个全球节点**。"
@@ -591,8 +616,12 @@ with tabs[0]:
         with st.expander("📚 2022–2026 现实数据来源清单与原始表（缺失季度显式留空）", expanded=False):
             st.dataframe(obs_ai, use_container_width=True, hide_index=True)
 
-# ---------------------------------------------------------------- TAB 1: 3D Living Micro-Town Sandbox
+# ---------------------------------------------------------------- TAB 1: M5 AI Projection & Bifurcation Observatory
 with tabs[1]:
+    render_m5_tab(render_chart, RUNS_DIR, ROOT)
+
+# ---------------------------------------------------------------- TAB 2: 3D Living Micro-Town Sandbox
+with tabs[2]:
     sc_items = [
         ("🧵 英国纺织", "uk_textile_1780_1860_seed42.duckdb", "uk_textile_1780_1860.yaml"),
         ("⚡ 电气化 A", "electrification_1880_1940_seed42.duckdb", "electrification_1880_1940.yaml"),
@@ -643,8 +672,8 @@ with tabs[1]:
             use_container_width=True,
         )
 
-# ---------------------------------------------------------------- TAB 2: Branch Curves
-with tabs[2]:
+# ---------------------------------------------------------------- TAB 3: Branch Curves
+with tabs[3]:
     meta_str = " | ".join(
         f"{b['name']}: cfg={b['cfg_hash']}, seed={b['seed']}" for b in branches
     )
@@ -827,8 +856,8 @@ with tabs[2]:
             exp4 = dfc[["month", "mean_anxiety", "mean_threat", "income_gini", "saving_rate_hi_anx", "saving_rate_lo_anx"]]
             render_chart(opt4, exp4, f"{cur['name']} · cfg={cur['cfg_hash']}, seed={cur['seed']}", "m1_emotion_gini.csv", key="c4")
 
-# ---------------------------------------------------------------- TAB 3: Historical Validation Page
-with tabs[3]:
+# ---------------------------------------------------------------- TAB 4: Historical Validation Page
+with tabs[4]:
     q_items = [
         ("📂 M2 英国纺织", "uk_textile_1780_1860_seed42.duckdb"),
         ("📂 复检 A 电气化", "electrification_1880_1940_seed42.duckdb"),
@@ -1122,8 +1151,8 @@ with tabs[3]:
             st.markdown("**`wages_and_productivity.csv`**")
             st.dataframe(wages_df, use_container_width=True, hide_index=True)
 
-# ---------------------------------------------------------------- TAB 4: Individual & Region Snapshot
-with tabs[4]:
+# ---------------------------------------------------------------- TAB 5: Individual & Region Snapshot
+with tabs[5]:
     st.subheader("🧬 真实人类行为拟合评分卡（8 项实证微观定律对照）")
     if "mpc_q1" in df0.columns:
         mr = evaluate_micro_realism(df0)
@@ -1218,8 +1247,8 @@ with tabs[4]:
         st.markdown("**个体微观档案抽样（30 位工人：只读局部信号，无全局上帝视角）**")
         st.dataframe(snap["workers_sample"], use_container_width=True, hide_index=True)
 
-# ---------------------------------------------------------------- TAB 5: Ledger & Determinism
-with tabs[5]:
+# ---------------------------------------------------------------- TAB 6: Ledger & Determinism
+with tabs[6]:
     st.subheader("账本精确整数守恒检验")
     res_cols = ["res_money", "res_loans", "res_goods_max", "res_capital", "res_labor"]
     res_summary = pd.DataFrame([{
@@ -1284,8 +1313,8 @@ with tabs[5]:
         else:
             st.error(f"❌ 确定性不一致：仅匹配 {dc['matched']} / {dc['total']} 个月。")
 
-# ---------------------------------------------------------------- TAB 6: Automated Tests & Audit
-with tabs[6]:
+# ---------------------------------------------------------------- TAB 7: Automated Tests & Audit
+with tabs[7]:
     st.subheader("自动化验收测试（pytest）")
     if st.button("🧪 运行全量 pytest 套件", type="primary"):
         with st.spinner("正在运行 pytest -v（含全规模 600 月守恒与确定性测试，约 35s）..."):
@@ -1319,8 +1348,8 @@ with tabs[6]:
         st.error(f"❌ 发现违规项：{issues}")
     st.dataframe(df_scan, use_container_width=True, hide_index=True)
 
-# ---------------------------------------------------------------- TAB 7: DuckDB & Config
-with tabs[7]:
+# ---------------------------------------------------------------- TAB 8: DuckDB & Config
+with tabs[8]:
     st.subheader("DuckDB 实验记录管理")
     c_s1, c_s2 = st.columns([2, 1])
     with c_s1:

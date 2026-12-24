@@ -1,0 +1,56 @@
+# M5 Pre-Registered AI Long-Horizon Projection & Anti-Overfitting Monte Carlo Configuration
+# Anchored seamlessly on M4 2022.9-2026.9 (8/8 verified) and frozen v0.8-blind-freeze rules (10 historical revolutions).
+meta:
+  name: m5_ai_projection_2023_2040
+  era: "Global AI Long-Horizon Projection (2022.9–2039.9, 4 Self-Iteration Tiers × 1,000 LHS Branches)"
+  start_year: 2022.9
+  end_year: 2039.9
+  base_global_config: "configs/global_ai_2022_2026.yaml"
+  base_micro_config: "configs/ai_us_ict_2022_2026.yaml"
+  table_path: "data/global_icio_onet/global_icio_13x8.json"
+  frozen_tag: "v0.8-blind-freeze"
+  note: >
+    Anti-overfitting Monte Carlo design: every branch jointly samples Block A (explicit future AI/policy
+    assumptions) AND Block B (+/-15% epistemic perturbation of calibrated universal engine parameters)
+    via stratified Latin Hypercube Sampling. Any >=80% trend must survive full +/-15% parameter jitter.
+
+run:
+  months: 204                  # 17 years: Nov 2022 -> Nov 2039 (48m verified reality + 156m forward projection)
+  runs_per_tier: 1000          # Spec §6: >= 1,000 runs per self-iteration tier (4,000 total global branches)
+  micro_runs_per_tier: 16      # 64 deep frozen v0.8 micro-agent verification runs (16 per tier, 2,400 workers each)
+  micro_months: 180            # 15 years micro-agent deep horizon
+  micro_workers: 2400
+  trend_threshold: 0.80        # Spec §6: >= 80% branch consensus required for robust trend label
+  master_seed: 202605
+
+# Four AI self-iteration tiers (Spec §6: off control + weak / medium / strong)
+self_iteration_tiers:
+  - {key: "off",    label_zh: "关闭 (对照)", self_iter: 0.0000, micro_self_iter: 0.0000}
+  - {key: "weak",   label_zh: "弱自迭代",    self_iter: 0.0025, micro_self_iter: 0.0020}
+  - {key: "medium", label_zh: "中自迭代",    self_iter: 0.0060, micro_self_iter: 0.0045}
+  - {key: "strong", label_zh: "强自迭代",    self_iter: 0.0120, micro_self_iter: 0.0085}
+
+# Block A: Explicit future AI / structural / institutional assumptions (what we genuinely do NOT know ex-ante)
+assumptions_block_a:
+  auto_feasible_share: [0.35, 0.82]   # Acemoglu (2024) conservative vs frontier-agent economically automatable share
+  reinstatement_rate:  [0.08, 0.36]   # Acemoglu & Restrepo (2019) speed of new complementary task creation
+  retrain_rate:        [0.05, 0.24]   # Institutional retraining & labor-market reallocation speed
+  demand_elast_scale:  [0.70, 1.35]   # Macro price elasticity of demand expansion
+  org_speed_mult:      [0.65, 1.50]   # Enterprise workflow integration speed
+  internet_anx_amp:    [0.70, 1.60]   # Internet opinion & anxiety amplification
+
+# Block B: Built-in Anti-Overfitting Epistemic Perturbation (+/-15% simultaneous jitter on ALL calibrated universal params)
+epistemic_block_b:
+  payback_median_mult:  [0.85, 1.15]
+  peer_weight_mult:     [0.85, 1.15]
+  p_review_mult:        [0.85, 1.15]
+  io_passthrough_mult:  [0.85, 1.15]
+  fire_cap_mult:        [0.85, 1.15]
+  hire_speed_mult:      [0.85, 1.15]
+
+# Bifurcation regime thresholds (locked before executing M5)
+regimes:
+  smooth_boom_max_global_u: 0.075     # Peak global unemployment < 7.5% & output >= 1.12 -> Smooth Productivity Boom
+  smooth_boom_min_output:   1.12
+  severe_disruption_min_u:  0.115     # Peak global unemployment >= 11.5% OR peak USA unemployment >= 14.0% -> Severe Disruption
+  severe_disruption_usa_u:  0.140
