@@ -13,6 +13,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+import streamlit as st
 import streamlit.components.v1 as components
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
@@ -712,4 +713,7 @@ def render_3d_globe(gw, height: int = 640) -> None:
         .replace("__THREE_JS__", three_js)
         .replace("__ORBIT_JS__", orbit_js)
     )
-    components.html(html, height=height, scrolling=False)
+    if hasattr(st, "iframe"):
+        st.iframe(html, height=height)
+    else:
+        components.html(html, height=height, scrolling=False)

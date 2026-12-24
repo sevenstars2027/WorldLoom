@@ -184,31 +184,31 @@ def render_m5_tab(render_chart_fn, runs_dir: Path, root_dir: Path) -> None:
     b_l, b_r = st.columns(2)
     with b_l:
         opt_reg = {
-            "title": {"text": "各档位三大宏观命运路径占比 (每档 1,000 分支)", "left": 10, "top": 8, "textStyle": {"fontSize": 13}},
+            "title": {"text": "各档位宏观命运路径占比", "left": 10, "top": 8, "textStyle": {"fontSize": 13}},
             "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
-            "legend": {"top": 34, "left": 10, "type": "scroll", "textStyle": {"fontSize": 10.5}},
-            "grid": {"left": 52, "right": 20, "top": 92, "bottom": 36},
+            "legend": {"top": 34, "left": 10, "textStyle": {"fontSize": 11}},
+            "grid": {"left": 50, "right": 20, "top": 82, "bottom": 36},
             "xAxis": {"type": "category", "data": [r["label_zh"] for r in ts]},
             "yAxis": {"type": "value", "name": "占比(%)", "nameGap": 12, "max": 100},
             "series": [
-                {"name": "平稳增产繁荣 (峰值失业<7.5%)", "type": "bar", "stack": "reg", "itemStyle": {"color": "#059669"}, "data": [r["regime_smooth_pct"] for r in ts]},
-                {"name": "结构阵痛转型 (7.5%–11.5%)", "type": "bar", "stack": "reg", "itemStyle": {"color": "#F59E0B"}, "data": [r["regime_transition_pct"] for r in ts]},
-                {"name": "深度错配冲击 (≥11.5% / 美≥14%)", "type": "bar", "stack": "reg", "itemStyle": {"color": "#DC2626"}, "data": [r["regime_severe_pct"] for r in ts]},
+                {"name": "平稳繁荣(<7.5%)", "type": "bar", "stack": "reg", "itemStyle": {"color": "#059669"}, "data": [r["regime_smooth_pct"] for r in ts]},
+                {"name": "阵痛转型(7.5-11.5%)", "type": "bar", "stack": "reg", "itemStyle": {"color": "#F59E0B"}, "data": [r["regime_transition_pct"] for r in ts]},
+                {"name": "深度错配(≥11.5%)", "type": "bar", "stack": "reg", "itemStyle": {"color": "#DC2626"}, "data": [r["regime_severe_pct"] for r in ts]},
             ],
         }
         render_chart_fn(opt_reg, pd.DataFrame(ts), f"frozen_tag={meta['frozen_tag']} | 锁定阈值先于运行冻结", "m5_tier_regimes.csv", height=330, key="m5_c3")
 
     with b_r:
         opt_va = {
-            "title": {"text": "反过拟合证明：显式假设 vs ±15% 参数扰动", "left": 10, "top": 8, "textStyle": {"fontSize": 13}},
+            "title": {"text": "反过拟合方差归因 (A vs B)", "left": 10, "top": 8, "textStyle": {"fontSize": 13}},
             "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
-            "legend": {"top": 34, "left": 10, "type": "scroll", "textStyle": {"fontSize": 10.5}},
-            "grid": {"left": 140, "right": 24, "top": 84, "bottom": 36},
-            "xAxis": {"type": "value", "name": "方差占比(%)", "max": 100},
+            "legend": {"top": 34, "left": 10, "textStyle": {"fontSize": 11}},
+            "grid": {"left": 132, "right": 22, "top": 78, "bottom": 42},
+            "xAxis": {"type": "value", "name": "秩方差占比 (%)", "nameLocation": "middle", "nameGap": 24, "max": 100},
             "yAxis": {"type": "category", "data": [r["label_zh"] for r in va]},
             "series": [
-                {"name": "Block A: 未来 AI/制度显式假设", "type": "bar", "stack": "va", "itemStyle": {"color": "#2563EB"}, "data": [r["assumptions_share_pct"] for r in va]},
-                {"name": "Block B: ±15% 校准参数认识论扰动", "type": "bar", "stack": "va", "itemStyle": {"color": "#94A3B8"}, "data": [r["calibrated_jitter_share_pct"] for r in va]},
+                {"name": "Block A: 未来显式假设", "type": "bar", "stack": "va", "itemStyle": {"color": "#2563EB"}, "data": [r["assumptions_share_pct"] for r in va]},
+                {"name": "Block B: ±15% 参数扰动", "type": "bar", "stack": "va", "itemStyle": {"color": "#94A3B8"}, "data": [r["calibrated_jitter_share_pct"] for r in va]},
             ],
         }
         render_chart_fn(opt_va, pd.DataFrame(va), "若结论由校准点参数过拟合主导，灰色段将大幅扩张；实际核心指标蓝段占 93.7%–99.8%", "m5_anti_overfit_variance.csv", height=330, key="m5_c4")
@@ -228,7 +228,7 @@ def render_m5_tab(render_chart_fn, runs_dir: Path, root_dir: Path) -> None:
             "4,000 分支总计(%)": r["overall_pct"],
             "稳健性结论 / 依赖标注": badge,
         })
-    st.dataframe(pd.DataFrame(tr_rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(tr_rows), width="stretch", hide_index=True)
 
     # Row 4: Bifurcation Variables, Out-of-Sample Thresholds & Real-World Leading Indicators (Spec §8)
     st.divider()
@@ -245,7 +245,7 @@ def render_m5_tab(render_chart_fn, runs_dir: Path, root_dir: Path) -> None:
             "样本外风险跃迁": f"{r['oos_prob_gap_pp']:.1f}pp",
             "对应的现实观测先行指标": r["real_world_indicator"],
         })
-    st.dataframe(pd.DataFrame(bp_rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(bp_rows), width="stretch", hide_index=True)
 
     # Row 5: Cross-Scale Micro Verification + 1-Click Extreme Branch Replay into 3D Planet Earth
     st.divider()
@@ -267,7 +267,7 @@ def render_m5_tab(render_chart_fn, runs_dir: Path, root_dir: Path) -> None:
             }
             for r in res["micro_cross_scale"]
         ])
-        st.dataframe(ms_df, use_container_width=True, hide_index=True)
+        st.dataframe(ms_df, width="stretch", hide_index=True)
 
     with mc_r:
         st.subheader("🌍 一键回放极端分支至 3D 地球")
@@ -283,7 +283,7 @@ def render_m5_tab(render_chart_fn, runs_dir: Path, root_dir: Path) -> None:
             f"- **核心假设**：需求弹性 `{rep['params']['demand_elast_scale']:.2f}` · 再培训率 `{rep['params']['retrain_rate']:.3f}` · "
             f"新任务创造 `{rep['params']['reinstatement_rate']:.3f}` · 可自动化上限 `{rep['params']['auto_feasible_share']:.2f}`"
         )
-        if st.button("🚀 载入此分支到「全球 3D 沙盘 (Tab 0)」", type="primary", use_container_width=True, key="m5_replay_btn"):
+        if st.button("🚀 载入此分支到「全球 3D 沙盘 (Tab 0)」", type="primary", width="stretch", key="m5_replay_btn"):
             st.session_state["m5_replay_branch"] = rep
             st.rerun()
         cur_rep = st.session_state.get("m5_replay_branch")
@@ -298,7 +298,7 @@ def render_m5_tab(render_chart_fn, runs_dir: Path, root_dir: Path) -> None:
                 df_all = con.execute("SELECT * FROM m5_global_branches").df()
             finally:
                 con.close()
-            st.dataframe(df_all.head(50), use_container_width=True, hide_index=True)
+            st.dataframe(df_all.head(50), width="stretch", hide_index=True)
             st.download_button(
                 "⬇ 下载全部 4,000 条 M5 蒙特卡洛分支 CSV",
                 data=df_all.to_csv(index=False).encode("utf-8-sig"),

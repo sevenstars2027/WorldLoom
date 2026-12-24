@@ -360,11 +360,11 @@ if any(x > 0 for x in (ben_rep, rt_stip, ubi_r)) and tax_wage == 0 and tax_profi
 branch_label = st.sidebar.text_input("分支名称", value=f"分支-{len(st.session_state['branches'])}")
 c_b1, c_b2 = st.sidebar.columns(2)
 with c_b1:
-    run_replace = st.button("▶ 运行基线", type="primary", use_container_width=True)
+    run_replace = st.button("▶ 运行基线", type="primary", width="stretch")
 with c_b2:
-    run_add = st.button("🌿 新增分支", use_container_width=True)
+    run_add = st.button("🌿 新增分支", width="stretch")
 
-if st.sidebar.button("🗑 清空对比分支 (仅留基线)", use_container_width=True):
+if st.sidebar.button("🗑 清空对比分支 (仅留基线)", width="stretch"):
     st.session_state["branches"] = st.session_state["branches"][:1]
     st.rerun()
 
@@ -444,7 +444,7 @@ with tabs[0]:
             f"🔮 **正在位级回放 M5 蒙特卡洛分支**：档位 `{replay_br['tier'].upper()}` (`self_iter={replay_br['self_iter']}`) · "
             f"`seed={replay_br['seed']}` · `cfg={replay_br['cfg_hash'][:10]}` · 峰值全球失业 `{replay_br['peak_g_u_pct']:.2f}%` · 2040 产出 `{replay_br['end_g_out']:.2f}×`"
         )
-        if rb_c2.button("↩ 退出分支回放", use_container_width=True, key="clear_m5_replay"):
+        if rb_c2.button("↩ 退出分支回放", width="stretch", key="clear_m5_replay"):
             st.session_state["m5_replay_branch"] = None
             st.rerun()
         g_base = load_global_config(CONFIGS_DIR / "global_ai_2022_2026.yaml")
@@ -539,7 +539,7 @@ with tabs[0]:
     with nd3:
         st.write("")
         st.write("")
-        run_drill = st.button("🔬 下钻 3D 小镇", type="primary", use_container_width=True)
+        run_drill = st.button("🔬 下钻 3D 小镇", type="primary", width="stretch")
 
     if n_meta["exposure_confidence"] == "high":
         st.success(f"✅ **可信度与假设**：`{n_meta['key']}` 使用美国原生 O*NET 任务暴露度（`θ={n_meta['theta_ai']:.2f}`, `q={n_meta['q_ai']:.2f}`，高可信度）；当前自迭代档位 `self_iter={gw.self_iter}`。")
@@ -562,7 +562,7 @@ with tabs[0]:
         st.dataframe(pd.DataFrame(props).rename(columns={
             "source_key": "来源节点", "country": "来源国", "sector_zh": "来源行业",
             "channel": "传导通道", "io_weight": "直接消耗系数 a_ij", "intensity": "传导强度指数",
-        }), use_container_width=True, hide_index=True)
+        }), width="stretch", hide_index=True)
 
     if run_drill:
         with st.spinner(f"正在为 {n_meta['key']} 生成 1,600 真实人类个体的 v0.4 微观细推与 3D 小镇场景..."):
@@ -614,7 +614,7 @@ with tabs[0]:
         }
         render_chart(opt_ai, obs_ai, f"global_cfg={gw.cfg_hash}, seed={gw.seed} | 注：BTOS 于 2025.11 放宽问卷口径至任意业务职能", "m4_ai_2022_2026_reality.csv", height=360, key="m4_rc")
         with st.expander("📚 2022–2026 现实数据来源清单与原始表（缺失季度显式留空）", expanded=False):
-            st.dataframe(obs_ai, use_container_width=True, hide_index=True)
+            st.dataframe(obs_ai, width="stretch", hide_index=True)
 
 # ---------------------------------------------------------------- TAB 1: M5 AI Projection & Bifurcation Observatory
 with tabs[1]:
@@ -638,7 +638,7 @@ with tabs[2]:
         sc_cols = st.columns(5)
         for ci, (lbl, db_name, cfg_name) in enumerate(sc_items[row_start:row_start + 5]):
             si = row_start + ci
-            if sc_cols[ci].button(lbl, use_container_width=True, key=f"sc3d_{si}"):
+            if sc_cols[ci].button(lbl, width="stretch", key=f"sc3d_{si}"):
                 p_db = RUNS_DIR / db_name
                 loaded = _load_duckdb_run(p_db)
                 if loaded is None:
@@ -669,7 +669,7 @@ with tabs[2]:
             data=scene_bytes,
             file_name=f"{scene_bundle['meta']['name']}_s{primary['seed']}.scene.json",
             mime="application/json",
-            use_container_width=True,
+            width="stretch",
         )
 
 # ---------------------------------------------------------------- TAB 3: Branch Curves
@@ -875,7 +875,7 @@ with tabs[4]:
         for ci, (lbl, fname) in enumerate(q_items[row_start:row_start + 5]):
             qi = row_start + ci
             p_db = RUNS_DIR / fname
-            if p_db.exists() and q_cols[ci].button(lbl, use_container_width=True, key=f"qload_{qi}"):
+            if p_db.exists() and q_cols[ci].button(lbl, width="stretch", key=f"qload_{qi}"):
                 loaded = _load_duckdb_run(p_db)
                 if loaded:
                     st.session_state["branches"][0] = loaded
@@ -945,7 +945,7 @@ with tabs[4]:
             {"检验项": "账本精确守恒", "历史值": "0", "模拟值": f"{ev['max_conservation_residual']}",
              "无变化基线": "—", "简单S曲线外推": "—", "及格": "✅" if checks["exact_conservation"] else "❌"},
         ]
-        st.dataframe(pd.DataFrame(b_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(b_rows), width="stretch", hide_index=True)
 
         start_y = float(primary_meta.get("start_year", 1880))
         end_y = float(primary_meta.get("end_year", 1940))
@@ -983,8 +983,8 @@ with tabs[4]:
 
         with st.expander("📚 盲测历史数据来源清单与原始表（缺失值显式标空）", expanded=False):
             src_rows = [{"来源ID": k, "文献引用": v["citation"], "用途": v["used_for"]} for k, v in manifest["sources"].items()]
-            st.dataframe(pd.DataFrame(src_rows), use_container_width=True, hide_index=True)
-            st.dataframe(obs_df, use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(src_rows), width="stretch", hide_index=True)
+            st.dataframe(obs_df, width="stretch", hide_index=True)
     else:
         data_dir = ROOT / str(primary_meta["data_dir"])
         ev = evaluate_uk_textile(df0, primary["cfg"], data_dir, CRITERIA_PATH)
@@ -1029,7 +1029,7 @@ with tabs[4]:
             {"检验项": "账本精确守恒 (960 月全程)", "历史值": "0", "模拟值": f"{ev['max_conservation_residual']}",
              "无变化基线": "—", "简单S曲线外推": "—", "及格": "✅" if checks["exact_conservation"] else "❌"},
         ]
-        st.dataframe(pd.DataFrame(score_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(score_rows), width="stretch", hide_index=True)
 
         # Helper to pair (year, value) for ECharts value x-axis
         def _xy(xs, ys, scale=1.0):
@@ -1145,11 +1145,11 @@ with tabs[4]:
         with st.expander("📚 历史数据来源清单与原始表（缺失值显式标空，未插值编造）", expanded=False):
             st.markdown("**参考文献清单 (`manifest.yaml`)**")
             src_rows = [{"来源ID": k, "文献引用": v["citation"], "用途": v["used_for"]} for k, v in manifest["sources"].items()]
-            st.dataframe(pd.DataFrame(src_rows), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(src_rows), width="stretch", hide_index=True)
             st.markdown("**`weaving_adoption.csv`**")
-            st.dataframe(adopt_df, use_container_width=True, hide_index=True)
+            st.dataframe(adopt_df, width="stretch", hide_index=True)
             st.markdown("**`wages_and_productivity.csv`**")
-            st.dataframe(wages_df, use_container_width=True, hide_index=True)
+            st.dataframe(wages_df, width="stretch", hide_index=True)
 
 # ---------------------------------------------------------------- TAB 5: Individual & Region Snapshot
 with tabs[5]:
@@ -1177,7 +1177,7 @@ with tabs[5]:
             }
             for d in mr["dimensions"]
         ])
-        st.dataframe(mr_df, use_container_width=True, hide_index=True)
+        st.dataframe(mr_df, width="stretch", hide_index=True)
         short_labels = {
             "mpc_wealth_gradient": "MPC 财富梯度",
             "precautionary_saving": "焦虑预防性储蓄",
@@ -1231,7 +1231,7 @@ with tabs[5]:
         c_reg, c_hist = st.columns([3, 2])
         with c_reg:
             st.markdown("**各地区状态总览**")
-            st.dataframe(snap["regions"], use_container_width=True, hide_index=True)
+            st.dataframe(snap["regions"], width="stretch", hide_index=True)
         with c_hist:
             opt_h = {
                 "title": {"text": f"第 {snap['month']} 月焦虑分布", "left": 8, "top": 6, "textStyle": {"fontSize": 13}},
@@ -1245,7 +1245,7 @@ with tabs[5]:
             render_chart(opt_h, df_h, f"月份={snap['month']} | cfg={primary['cfg_hash']}, seed={primary['seed']}", "m1_anxiety_hist.csv", height=270, key="hist_anx")
 
         st.markdown("**个体微观档案抽样（30 位工人：只读局部信号，无全局上帝视角）**")
-        st.dataframe(snap["workers_sample"], use_container_width=True, hide_index=True)
+        st.dataframe(snap["workers_sample"], width="stretch", hide_index=True)
 
 # ---------------------------------------------------------------- TAB 6: Ledger & Determinism
 with tabs[6]:
@@ -1263,7 +1263,7 @@ with tabs[6]:
         ("res_capital", "资本（存量增量 = 投资 - 折旧 - 核销）"),
         ("res_labor", "劳动与非负（状态闭合 + 雇佣一致 + 无负余额）"),
     ]])
-    st.dataframe(res_summary, use_container_width=True, hide_index=True)
+    st.dataframe(res_summary, width="stretch", hide_index=True)
 
     opt_bank = {
         "title": {"text": "内生货币与银行资产负债表轨迹", "left": 10, "top": 8, "textStyle": {"fontSize": 14}},
@@ -1346,7 +1346,7 @@ with tabs[7]:
         st.success(f"✅ 已扫描 core/ 下全部 {len(df_scan)} 个模块：零历史年份字面量、零国家/行业/职业剧情特判、零 LLM/网络导入。")
     else:
         st.error(f"❌ 发现违规项：{issues}")
-    st.dataframe(df_scan, use_container_width=True, hide_index=True)
+    st.dataframe(df_scan, width="stretch", hide_index=True)
 
 # ---------------------------------------------------------------- TAB 8: DuckDB & Config
 with tabs[8]:
@@ -1357,7 +1357,7 @@ with tabs[8]:
     with c_s2:
         st.write("")
         st.write("")
-        if st.button("💾 保存到 runs/", use_container_width=True):
+        if st.button("💾 保存到 runs/", width="stretch"):
             with st.spinner("保存中..."):
                 w_save = run(primary["cfg"], seed=primary["seed"], months=primary["months"])
                 p = save_duckdb(RUNS_DIR / save_name, w_save)

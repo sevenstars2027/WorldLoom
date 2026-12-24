@@ -59,7 +59,10 @@ def render_chart(
   new ResizeObserver(() => chart.resize()).observe(el);
 </script>
 </body></html>"""
-    components.html(html, height=height + 6, scrolling=False)
+    if hasattr(st, "iframe"):
+        st.iframe(html, height=height + 6)
+    else:
+        components.html(html, height=height + 6, scrolling=False)
     c1, c2 = st.columns([3, 1.4])
     with c1:
         st.caption(meta_text)
@@ -70,5 +73,5 @@ def render_chart(
             file_name=csv_name,
             mime="text/csv",
             key=key or f"dl_{csv_name}_{dom_id}",
-            use_container_width=True,
+            width="stretch",
         )
