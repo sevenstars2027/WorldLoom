@@ -151,23 +151,23 @@ _GLOBE_HTML = r"""<!DOCTYPE html>
   <div id="hud-top">
     <div id="hud-left" class="glass">
       <div class="title-row">
-        <span class="scene-title">🌍 全球 3D 经济沙盘 · 13 经济体 × 8 行业 (OECD ICIO + O*NET)</span>
+        <span class="scene-title">🌍 全球 3D 沙盘 · 13 经济体 × 8 行业</span>
         <span class="year-pill" id="ui-year">2026.9 年</span>
       </div>
       <div class="kpi-grid">
-        <div class="kpi-chip"><div class="kpi-lbl">全球 AI 渗透</div><div class="kpi-val cyan" id="k-ad">0.0%</div></div>
+        <div class="kpi-chip"><div class="kpi-lbl">全球 AI 普及</div><div class="kpi-val cyan" id="k-ad">0.0%</div></div>
         <div class="kpi-chip"><div class="kpi-lbl">全球失业率</div><div class="kpi-val red" id="k-un">0.0%</div></div>
         <div class="kpi-chip"><div class="kpi-lbl">全球均值焦虑</div><div class="kpi-val amber" id="k-an">0.00</div></div>
         <div class="kpi-chip"><div class="kpi-lbl">产出指数</div><div class="kpi-val green" id="k-ou">1.00×</div></div>
         <div class="kpi-chip"><div class="kpi-lbl">AI 成本指数</div><div class="kpi-val cyan" id="k-co">1.00</div></div>
-        <div class="kpi-chip"><div class="kpi-lbl">劳动守恒</div><div class="kpi-val green" id="k-re">0 ✓</div></div>
+        <div class="kpi-chip"><div class="kpi-lbl">人口误差</div><div class="kpi-val green" id="k-re">0 ✓</div></div>
       </div>
     </div>
 
     <div id="hud-right">
       <div class="btn-group glass">
         <button class="hud-btn active" id="m-squeeze">⚡ 就业冲击</button>
-        <button class="hud-btn" id="m-adopt">🤖 AI 渗透</button>
+        <button class="hud-btn" id="m-adopt">🤖 AI 普及</button>
         <button class="hud-btn" id="m-anx">😰 国民焦虑</button>
       </div>
       <div class="btn-group glass">
@@ -196,10 +196,10 @@ _GLOBE_HTML = r"""<!DOCTYPE html>
     <div class="leg-row">
       <div>
         <span class="lg"><i class="dot" style="background:#22d3ee"></i>低冲击 / 早期</span>
-        <span class="lg"><i class="dot" style="background:#facc15"></i>中度渗透 / 传导中</span>
+        <span class="lg"><i class="dot" style="background:#facc15"></i>中度普及 / 传导中</span>
         <span class="lg"><i class="dot" style="background:#f97316"></i>较高结构冲击</span>
         <span class="lg"><i class="dot" style="background:#ef4444"></i>高冲击热区</span>
-        <span class="lg"><i class="dot" style="background:#38bdf8"></i>OECD ICIO 贸易链弧</span>
+        <span class="lg"><i class="dot" style="background:#38bdf8"></i>全球贸易传导链</span>
       </div>
       <div class="meta-txt" id="ui-meta">点击任意国家立柱或标签查看 8 行业详情 · 非美国家标注低可信度</div>
     </div>
@@ -525,8 +525,8 @@ _GLOBE_HTML = r"""<!DOCTYPE html>
     document.getElementById("inspector").classList.add("open");
     document.getElementById("insp-title").textContent = `${c.name_zh} (${c.iso3}) · ${c.group}`;
     const confHtml = c.exposure_confidence === "high"
-      ? `<span class="conf-badge conf-high">✅ 高可信度 · 美国 O*NET 原生任务映射</span>`
-      : `<span class="conf-badge conf-low">⚠ 低可信度 · 由美国 O*NET 跨国映射</span>`;
+      ? `<span class="conf-badge conf-high">✅ 高可信度 · 美国原生数据</span>`
+      : `<span class="conf-badge conf-low">⚠ 低可信度 · 跨国推算</span>`;
 
     let secHtml = `<div style="font-size:11px;font-weight:700;color:#7dd3fc;margin-top:8px;margin-bottom:3px">8 大行业 AI 渗透与招聘挤压</div>`;
     for (let s = 0; s < S; s++) {
@@ -544,7 +544,7 @@ _GLOBE_HTML = r"""<!DOCTYPE html>
     document.getElementById("insp-body").innerHTML =
       confHtml +
       `<div class="insp-row"><span class="insp-k">2023 GDP / 劳动力</span><span class="insp-v">$${(c.gdp_bn_usd / 1000).toFixed(2)}T · ${c.labor_force_m.toFixed(0)}M</span></div>` +
-      `<div class="insp-row"><span class="insp-k">企业 AI 渗透 / 员工使用</span><span class="insp-v">${(cm.adopt_firm * 100).toFixed(1)}% / ${(cm.worker_use * 100).toFixed(1)}%</span></div>` +
+      `<div class="insp-row"><span class="insp-k">企业 AI 普及 / 员工使用</span><span class="insp-v">${(cm.adopt_firm * 100).toFixed(1)}% / ${(cm.worker_use * 100).toFixed(1)}%</span></div>` +
       `<div class="insp-row"><span class="insp-k">失业率 / 招聘挤压</span><span class="insp-v">${(cm.unemp_rate * 100).toFixed(1)}% / ${(cm.hiring_squeeze * 100).toFixed(1)}%</span></div>` +
       `<div class="insp-row"><span class="insp-k">平均焦虑 / 互联网普及</span><span class="insp-v">${cm.anxiety.toFixed(2)} / ${(c.internet_reach * 100).toFixed(0)}%</span></div>` +
       secHtml;
