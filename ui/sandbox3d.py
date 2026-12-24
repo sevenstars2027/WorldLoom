@@ -29,49 +29,49 @@ def _era_theme(meta_name: str) -> dict:
         is_modern = any(k in low for k in ("ict", "fin", "mfg_h", "pub", "trd", "ai_"))
         return {
             "style": "tech" if is_modern else "agro",
-            "title": f"全球节点下钻 · {meta_name.replace('drilldown_', '')} 3D 微观沙盘",
-            "k0_label": "传统业务岗位 (A.k0)",
-            "k1_label": "AI 赋能园区/企业 (A.k1)",
-            "b0_label": "本国其余部门 (B.k0)",
+            "title": f"全球节点放大 · {meta_name.replace('drilldown_', '')} 3D 城镇",
+            "k0_label": "传统业务岗位",
+            "k1_label": "AI 赋能园区/企业",
+            "b0_label": "本国其他行业",
         }
     if "it_" in low or "1970" in low:
         return {
             "style": "tech",
-            "title": "现代信息产业谷 · 3D 实时沙盘",
-            "k0_label": "传统办公部门 (A.k0)",
-            "k1_label": "数字化/算力园区 (A.k1)",
-            "b0_label": "消费与基础服务 (B.k0)",
+            "title": "现代信息产业谷 · 3D 城镇",
+            "k0_label": "传统办公部门",
+            "k1_label": "数字化/电脑办公",
+            "b0_label": "消费与基础服务",
         }
     if "tractor" in low or "1910" in low:
         return {
             "style": "agro",
-            "title": "农业机械化小镇 · 3D 实时沙盘",
-            "k0_label": "传统畜力农场 (A.k0)",
-            "k1_label": "拖拉机机械化农场 (A.k1)",
-            "b0_label": "城镇商业与制造 (B.k0)",
+            "title": "农业机械化小镇 · 3D 城镇",
+            "k0_label": "传统畜力农场",
+            "k1_label": "拖拉机机械农场",
+            "b0_label": "城镇商业与制造",
         }
     if "electr" in low or "1880" in low:
         return {
             "style": "elec",
-            "title": "电气化工业城 · 3D 实时沙盘",
-            "k0_label": "蒸汽主轴工厂 (A.k0)",
-            "k1_label": "电力单元驱动厂 (A.k1)",
-            "b0_label": "城市商业与基建 (B.k0)",
+            "title": "电气化工业城 · 3D 城镇",
+            "k0_label": "蒸汽动力旧厂",
+            "k1_label": "电力驱动新厂",
+            "b0_label": "城市商业与基建",
         }
     if "textile" in low or "1780" in low:
         return {
             "style": "mill",
-            "title": "纺织工业革命小镇 · 3D 实时沙盘",
-            "k0_label": "手工织布作坊 (A.k0)",
-            "k1_label": "动力织布工厂 (A.k1)",
-            "b0_label": "商业与城市部门 (B.k0)",
+            "title": "纺织工业革命小镇 · 3D 城镇",
+            "k0_label": "手工织布作坊",
+            "k1_label": "动力织布新厂",
+            "b0_label": "商业与城市部门",
         }
     return {
         "style": "mill",
-        "title": "宏观技术转型小镇 · 3D 实时沙盘",
-        "k0_label": "传统技术厂 (A.k0)",
-        "k1_label": "新技术工厂 (A.k1)",
-        "b0_label": "其余经济部门 (B.k0)",
+        "title": "技术转型小镇 · 3D 城镇",
+        "k0_label": "传统技术厂",
+        "k1_label": "新技术工厂",
+        "b0_label": "其他经济部门",
     }
 
 
@@ -260,14 +260,14 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         <span class="month-sub" id="ui-month">M 1 / 1</span>
       </div>
       <div class="kpi-grid">
-        <div class="kpi-chip"><div class="kpi-lbl">k1 渗透</div><div class="kpi-val cyan" id="k-pen">0.0%</div></div>
-        <div class="kpi-chip"><div class="kpi-lbl">旧职 A.k0</div><div class="kpi-val amber" id="k-k0">0</div></div>
-        <div class="kpi-chip"><div class="kpi-lbl">新职 A.k1</div><div class="kpi-val cyan" id="k-k1">0</div></div>
+        <div class="kpi-chip"><div class="kpi-lbl">新技术普及</div><div class="kpi-val cyan" id="k-pen">0.0%</div></div>
+        <div class="kpi-chip"><div class="kpi-lbl">老岗位人数</div><div class="kpi-val amber" id="k-k0">0</div></div>
+        <div class="kpi-chip"><div class="kpi-lbl">新岗位人数</div><div class="kpi-val cyan" id="k-k1">0</div></div>
         <div class="kpi-chip"><div class="kpi-lbl">失业率</div><div class="kpi-val red" id="k-unemp">0.0%</div></div>
-        <div class="kpi-chip"><div class="kpi-lbl">再培训</div><div class="kpi-val purple" id="k-train">0</div></div>
+        <div class="kpi-chip"><div class="kpi-lbl">培训转行中</div><div class="kpi-val purple" id="k-train">0</div></div>
         <div class="kpi-chip"><div class="kpi-lbl">平均焦虑</div><div class="kpi-val amber" id="k-anx">0.00</div></div>
-        <div class="kpi-chip"><div class="kpi-lbl">基尼</div><div class="kpi-val" id="k-gini">0.00</div></div>
-        <div class="kpi-chip"><div class="kpi-lbl">守恒</div><div class="kpi-val green" id="k-res">0 ✓</div></div>
+        <div class="kpi-chip"><div class="kpi-lbl">贫富差距</div><div class="kpi-val" id="k-gini">0.00</div></div>
+        <div class="kpi-chip"><div class="kpi-lbl">账本误差</div><div class="kpi-val green" id="k-res">0 ✓</div></div>
       </div>
     </div>
 
